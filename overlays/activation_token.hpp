@@ -1,12 +1,14 @@
 #pragma once
 
 // activation_token.hpp - mint an xdg-activation token for a click on the bar,
-// header-only, for a tray on another bus (patches/tray-bus-activate.patch).
+// header-only, for every tray item (patches/tray-activate.patch).
 //
-// WHY: an app in another session (an enclave's Slack) has no input serial of
-// its own when its tray icon is clicked, so the compositor refuses to let it
-// raise its window on Activate. The bar, which DID get the click, mints a
-// token and hands it over (SNI ProvideXdgActivationToken) before Activate.
+// WHY: an app has no input serial of its own when its tray icon is clicked,
+// so the compositor refuses to let it raise its window on Activate. That bites
+// an app in another session (an enclave's Slack) always, and a daemon on this
+// one that raises some other process's window (mux's notifier raising a
+// terminal). The bar, which DID get the click, mints a token and hands it
+// over (SNI ProvideXdgActivationToken) before Activate.
 //
 // WHY NOT GTK: GdkAppLaunchContext can mint a token, but it attaches the
 // KEYBOARD-focus surface, and the bar never has keyboard focus. A token with

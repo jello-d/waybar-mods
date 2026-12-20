@@ -11,7 +11,7 @@ index b16113b2..0f1be8b9 100644
  	['river-status-unstable-v1.xml'],
  	['river-control-unstable-v1.xml'],
 diff --git a/src/modules/sni/item.cpp b/src/modules/sni/item.cpp
-index bc699b9c..57f7b4a4 100644
+index bc699b9c..9bdaca3d 100644
 --- a/src/modules/sni/item.cpp
 +++ b/src/modules/sni/item.cpp
 @@ -9,6 +9,7 @@
@@ -22,31 +22,31 @@ index bc699b9c..57f7b4a4 100644
  #include "bus_menu.hpp"
  #include "gdk/gdk.h"
  #include "modules/sni/icon_manager.hpp"
-@@ -73,6 +74,8 @@ Item::Item(const std::string& bn, const std::string& op, const Json::Value& conf
+@@ -72,6 +73,8 @@ Item::Item(const std::string& bn, const std::string& op, const Json::Value& conf
+   cancellable_ = Gio::Cancellable::create();
  
    auto interface = Glib::wrap(sn_item_interface_info(), true);
++  // Start recording press serials now, so the first click can raise.
++  activation::Tokens::instance();
    if (on_bus_) {
-+    // Start recording press serials now, so the first click can raise.
-+    activation::Tokens::instance();
      Gio::DBus::Proxy::create(conn, bus_name, object_path, SNI_INTERFACE_NAME,
                               sigc::mem_fun(*this, &Item::proxyReady), cancellable_, interface);
-     return;
 @@ -557,6 +560,19 @@ bool Item::handleClick(GdkEventButton* const& ev) {
        return true;
      }
    } else if (ev->button == 1) {
-+    if (on_bus_) {
-+      // An app on another bus is another session's, with no input serial of
-+      // its own, so the compositor would refuse to let it raise itself. Hand
-+      // it a token from this click first; same connection, same destination,
-+      // so it arrives before Activate. An item without the method just
-+      // answers an error, which nobody waits for.
-+      auto token = activation::Tokens::instance().mint(event_box.get_window()->gobj());
-+      if (!token.empty()) {
-+        proxy_->call("ProvideXdgActivationToken",
-+                     Glib::VariantContainerBase::create_tuple(
-+                         {Glib::Variant<Glib::ustring>::create(token)}));
-+      }
++    // The app gets no input serial of its own from a click on the bar, so
++    // the compositor would refuse to let it raise its window on Activate:
++    // an app in another session never has one, and a daemon that raises a
++    // window of another process (a terminal, say) has nothing to spend.
++    // Hand it a token from this click first; same connection, same
++    // destination, so it arrives before Activate. An item without the method
++    // just answers an error, which nobody waits for.
++    auto token = activation::Tokens::instance().mint(event_box.get_window()->gobj());
++    if (!token.empty()) {
++      proxy_->call("ProvideXdgActivationToken",
++                   Glib::VariantContainerBase::create_tuple(
++                       {Glib::Variant<Glib::ustring>::create(token)}));
 +    }
      proxy_->call("Activate", parameters);
      return true;
