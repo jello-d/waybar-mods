@@ -1,0 +1,32 @@
+diff --git a/src/modules/sni/item.cpp b/src/modules/sni/item.cpp
+index 9bdaca3d..33f01131 100644
+--- a/src/modules/sni/item.cpp
++++ b/src/modules/sni/item.cpp
+@@ -13,6 +13,7 @@
+ #include "bus_menu.hpp"
+ #include "gdk/gdk.h"
+ #include "modules/sni/icon_manager.hpp"
++#include "tray_focus.hpp"
+ #include "util/format.hpp"
+ #include "util/gtk_icon.hpp"
+ 
+@@ -573,6 +574,19 @@ bool Item::handleClick(GdkEventButton* const& ev) {
+                    Glib::VariantContainerBase::create_tuple(
+                        {Glib::Variant<Glib::ustring>::create(token)}));
+     }
++    // An app that ignores the token (Signal) cannot raise itself, so raise
++    // its one window for it once Activate is answered; see tray_focus.hpp
++    // for when this declines. Bounded, so a silent app costs no late raise.
++    if (!on_bus_) {
++      auto target = tray_focus::decide(proxy_->get_connection(), bus_name);
++      if (target.id >= 0) {
++        proxy_->call(
++            "Activate",
++            [target](const Glib::RefPtr<Gio::AsyncResult>&) { tray_focus::raise(target); },
++            parameters, 500);
++        return true;
++      }
++    }
+     proxy_->call("Activate", parameters);
+     return true;
+   } else if (ev->button == 2) {

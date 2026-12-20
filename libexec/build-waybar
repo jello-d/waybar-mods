@@ -94,6 +94,9 @@ cp "$OV/bus_menu.hpp"      "$SRC/include/bus_menu.hpp"
 # activation_token.hpp mints an xdg-activation token from a click on the bar,
 # so a tray icon can raise its app's window. Used by tray-activate.patch.
 cp "$OV/activation_token.hpp" "$SRC/include/activation_token.hpp"
+# tray_focus.hpp raises a tray item's own window over wayfire IPC, for an app
+# that ignores the token. Used by tray-focus.patch.
+cp "$OV/tray_focus.hpp"    "$SRC/include/tray_focus.hpp"
 
 # --- restore tracked files to pristine, then apply our patches --------------
 # A reused checkout still carries a prior run's applied patches as local edits;
@@ -120,6 +123,8 @@ git -C "$SRC" apply "$PAT/tray-bus.patch"
 git -C "$SRC" apply "$PAT/tray-bus-menu.patch"
 # click to raise, for every tray: a token from the click, handed to the item
 git -C "$SRC" apply "$PAT/tray-activate.patch"
+# and for an app that ignores the token, raise its one window ourselves
+git -C "$SRC" apply "$PAT/tray-focus.patch"
 
 # --- build + install --------------------------------------------------------
 # cava is retired here (our sysmon/graph module replaced it). Its meson feature
