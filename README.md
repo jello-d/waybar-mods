@@ -43,11 +43,18 @@ Behaviour patches (in `patches/`):
   xdg-activation token from the click (`overlays/activation_token.hpp`) and
   hands it to the item (SNI `ProvideXdgActivationToken`) before `Activate`,
   since the app gets no input serial of its own from a click on the bar.
-- `tray-focus`: for an app that ignores that token (Signal, an Electron app),
-  the session tray raises the app's window itself over wayfire IPC once
-  `Activate` is answered (`overlays/tray_focus.hpp`). Only when the item's
-  process owns exactly one mapped window that is not already focused, so a
-  daemon, a many-window app and an app's own hide-on-click are left alone.
+- `tray-focus`: what a left click on a session-tray item does, per app.
+  `"click"` sets the default and `"click-by-app"` overrides it by window
+  app-id, either way. `"activate"` (the default) sends `Activate` as
+  upstream does. `"raise"`: when the app's one window is out of view (on
+  another workspace, or minimized), the bar takes you to it over wayfire IPC
+  instead, so an app whose `Activate` is a show/hide toggle (Signal) does
+  not hide a window you cannot see. In view, hidden, or several windows: the
+  click goes to the app. (`overlays/tray_focus.hpp`)
+
+  ```jsonc
+  "tray": { "click": "activate", "click-by-app": { "signal": "raise" } }
+  ```
 
 ## Use
 

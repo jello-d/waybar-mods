@@ -1,32 +1,47 @@
+diff --git a/include/modules/sni/item.hpp b/include/modules/sni/item.hpp
+index 3113e952..415c7744 100644
+--- a/include/modules/sni/item.hpp
++++ b/include/modules/sni/item.hpp
+@@ -16,6 +16,7 @@
+ #include <string_view>
+ 
+ #include "bar.hpp"
++#include "tray_focus.hpp"
+ 
+ namespace waybar::modules::SNI {
+ 
+@@ -100,6 +101,8 @@ class Item : public sigc::trackable {
+   const Bar& bar_;
+   // True when hosted on a tray's own connection rather than the session bus.
+   const bool on_bus_;
++  // What a left click does, per app ("click" / "click-by-app").
++  tray_focus::Policy click_policy_;
+   // On another bus: the menu bus_menu.hpp built for the last click.
+   std::unique_ptr<Gtk::Menu> bus_menu_;
+ 
 diff --git a/src/modules/sni/item.cpp b/src/modules/sni/item.cpp
-index 9bdaca3d..33f01131 100644
+index 9bdaca3d..83ac28a4 100644
 --- a/src/modules/sni/item.cpp
 +++ b/src/modules/sni/item.cpp
-@@ -13,6 +13,7 @@
- #include "bus_menu.hpp"
- #include "gdk/gdk.h"
- #include "modules/sni/icon_manager.hpp"
-+#include "tray_focus.hpp"
- #include "util/format.hpp"
- #include "util/gtk_icon.hpp"
- 
-@@ -573,6 +574,19 @@ bool Item::handleClick(GdkEventButton* const& ev) {
-                    Glib::VariantContainerBase::create_tuple(
-                        {Glib::Variant<Glib::ustring>::create(token)}));
+@@ -54,6 +54,7 @@ Item::Item(const std::string& bn, const std::string& op, const Json::Value& conf
+   if (config["smooth-scrolling-threshold"].isNumeric()) {
+     scroll_threshold_ = config["smooth-scrolling-threshold"].asDouble();
+   }
++  click_policy_ = tray_focus::parse_policy(config);
+   if (config["show-passive-items"].isBool()) {
+     show_passive_ = config["show-passive-items"].asBool();
+   }
+@@ -560,6 +561,13 @@ bool Item::handleClick(GdkEventButton* const& ev) {
+       return true;
      }
-+    // An app that ignores the token (Signal) cannot raise itself, so raise
-+    // its one window for it once Activate is answered; see tray_focus.hpp
-+    // for when this declines. Bounded, so a silent app costs no late raise.
+   } else if (ev->button == 1) {
++    // "raise" for this app and its one window out of view: take the user to
++    // it instead of Activate, which an app like Signal would read as "hide"
++    // (tray_focus.hpp). Anything else goes to the app as usual.
 +    if (!on_bus_) {
-+      auto target = tray_focus::decide(proxy_->get_connection(), bus_name);
-+      if (target.id >= 0) {
-+        proxy_->call(
-+            "Activate",
-+            [target](const Glib::RefPtr<Gio::AsyncResult>&) { tray_focus::raise(target); },
-+            parameters, 500);
-+        return true;
-+      }
++      auto target = tray_focus::decide(proxy_->get_connection(), bus_name, click_policy_);
++      if (tray_focus::raise(target)) return true;
 +    }
-     proxy_->call("Activate", parameters);
-     return true;
-   } else if (ev->button == 2) {
+     // The app gets no input serial of its own from a click on the bar, so
+     // the compositor would refuse to let it raise its window on Activate:
+     // an app in another session never has one, and a daemon that raises a
