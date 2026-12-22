@@ -43,7 +43,7 @@ static std::string read_str(const std::string& path) {
 // "Tdie"); else that chip's first tempN_input. An ACPI thermal zone (acpitz) is
 // a last-resort backstop. Returns the tempN_input path (millidegrees C), or ""
 // if nothing suitable. Portable across manifestor (Xeon) and manifold (Lunar
-// Lake) -- both expose coretemp + "Package id 0".
+// Lake): both expose coretemp + "Package id 0".
 static std::string discover_cpu_temp() {
   std::error_code ec;
   std::string acpi_fallback;
@@ -75,7 +75,7 @@ static std::string discover_cpu_temp() {
 }
 
 // Run ddcutil async, accumulate its stdout, and hand the whole output to `done`
-// once the pipe closes -- so a slow I2C round trip never blocks the bar's main
+// once the pipe closes, so a slow I2C round trip never blocks the bar's main
 // loop. stderr (ddcutil's permission/retry chatter) is discarded; GLib
 // auto-reaps the child (no DO_NOT_REAP_CHILD flag), IOChannel closes the
 // read fd when its last ref drops (the io slot returning false).
@@ -216,7 +216,7 @@ Gauge::Gauge(const std::string& id, const waybar::Bar& bar,
   // A brightness gauge with no kernel backlight (a desktop driving external
   // monitors over DP/HDMI) falls back to DDC/CI: probe the monitors' I2C
   // side-channel asynchronously (an I2C sweep is slow) and reveal the widget
-  // only if one answers. Until then it is PENDING, not dead -- so wire the rest
+  // only if one answers. Until then it is PENDING, not dead, so wire the rest
   // of the widget below but keep it hidden; probe_ddc reveals it on a hit.
   const bool ddc_pending = (kind_ == Kind::Brightness && !available_);
   if (ddc_pending) probe_ddc();
@@ -236,7 +236,7 @@ Gauge::Gauge(const std::string& id, const waybar::Bar& bar,
   }
 
   // Poll sysfs on a timer (backlight brightness / battery). DDC brightness is
-  // event-driven (primed once, then written on input) -- no periodic read,
+  // event-driven (primed once, then written on input): no periodic read,
   // so no poll; volume is libpulse-driven.
   if (kind_ == Kind::Battery || kind_ == Kind::Temp ||
       (kind_ == Kind::Brightness && !bl_dir_.empty())) {
@@ -244,7 +244,7 @@ Gauge::Gauge(const std::string& id, const waybar::Bar& bar,
         sigc::mem_fun(*this, &Gauge::on_timer), interval_ms_);
   }
 
-  // Own all pointer input on the DrawingArea itself -- it has its own GdkWindow
+  // Own all pointer input on the DrawingArea itself: it has its own GdkWindow
   // and is what sits under the cursor, so (unlike the parent EventBox) it
   // actually receives motion events, which the click-vs-drag test needs.
   area_.add_events(Gdk::BUTTON_PRESS_MASK | Gdk::BUTTON_RELEASE_MASK |
@@ -302,7 +302,7 @@ void Gauge::read_volume() {
   muted_ = audio_->getSinkMuted();
   // The mic rides along because middle click mutes it (see on_press). The
   // backend subscribes to PA_SUBSCRIPTION_MASK_SOURCE, so this is current
-  // however the mic was muted -- our gesture, a keybind, or mute-on-lock.
+  // however the mic was muted: our gesture, a keybind, or mute-on-lock.
   mic_level_ = audio_->getSourceVolume() / 100.0;
   mic_muted_ = audio_->getSourceMuted();
 }
@@ -328,7 +328,7 @@ void Gauge::read_batt_config() {
   const bool has_crit = config_["batt-crit"].isNumeric();
   // Configure NOTHING when neither key is set: the members keep their in-class
   // fractions untouched, so an unconfigured gauge draws the exact tiers it drew
-  // before they were configurable -- no percent -> fraction round trip to be
+  // before they were configurable: no percent -> fraction round trip to be
   // off by an ulp at a boundary.
   if (!has_warn && !has_crit) return;
   double warn = has_warn ? config_["batt-warn"].asDouble() : batt_warn_ * 100.0;
@@ -380,7 +380,7 @@ void Gauge::check_batt_hooks() const {
 // back. Judged by the CURRENT state, read fresh from /sys in the same pass that
 // found the crossing.
 //
-// The slots are "plugged" / "unplugged" -- named after plugged_, the thing they
+// The slots are "plugged" / "unplugged", named after plugged_, the thing they
 // actually test, and NOT "ac" / "battery". That is deliberate: plugged_ is
 // the BATTERY's own status (Charging / Full / Not charging), not the adapter's
 // `online` node, so a machine drawing more than its charger supplies reports
@@ -414,7 +414,7 @@ Gauge::BattState Gauge::batt_state_for(double lvl) const {
 //  - a hook sees BOTH directions by default: charging up past batt-crit enters
 //    Warn and fires on-warn. Suppressing the upward edge outright would make
 //    on-normal ("back to healthy") impossible, which is the more useful of the
-//    two -- so the edge is kept and the POWER-SOURCE SCOPE is how a hook opts
+//    two, so the edge is kept and the POWER-SOURCE SCOPE is how a hook opts
 //    out of the direction it does not care about (see batt_hook).
 //  - the tier advances even with NO hook defined (or with one the power-source
 //    scope filters out), so neither can desync the machine and misattribute the
@@ -557,10 +557,10 @@ void Gauge::apply_level(double lvl) {
   area_.queue_draw();
 }
 
-// Fire the OSD via swayosd -- the exact client the volume/brightness keybinds
-// use -- so a widget change pops the same overlay a key press does. swayosd's
+// Fire the OSD via swayosd, the exact client the volume/brightness keybinds
+// use, so a widget change pops the same overlay a key press does. swayosd's
 // brightness path drives the kernel backlight, so it is a no-op (or worse, a
-// misleading empty OSD) on a DDC box -- skip it there; the gauge itself and its
+// misleading empty OSD) on a DDC box: skip it there. The gauge itself and its
 // hover popup are the feedback.
 void Gauge::osd(const std::string& arg) {
   if (kind_ == Kind::Brightness && ddc_) return;
@@ -574,7 +574,7 @@ void Gauge::osd(const std::string& arg) {
 }
 
 // Async DDC/CI probe: `ddcutil detect` lists each monitor's I2C bus. Parse the
-// "I2C bus:" lines (stdout only -- permission warnings are on the discarded
+// "I2C bus:" lines (stdout only; permission warnings are on the discarded
 // stderr) for the bus numbers, then reveal the widget and prime its level from
 // the first monitor (all monitors are driven in lockstep, so one is the truth).
 // No monitor answers -> the widget stays hidden, the same collapse as a missing
@@ -620,7 +620,7 @@ void Gauge::probe_ddc() {
 
 // Push the level to every DDC monitor in lockstep, throttled. setvcp is a slow
 // I2C round trip, so a leading write fires immediately and any further change
-// inside the window coalesces into ONE trailing flush of the latest value -- a
+// inside the window coalesces into ONE trailing flush of the latest value: a
 // drag never spawns a pile of ddcutil processes, and the final value always
 // lands.
 void Gauge::ddc_set(double lvl) {
@@ -659,8 +659,8 @@ bool Gauge::handleScroll(GdkEventScroll* e) {
   if (kind_ == Kind::Brightness) {
     // Set brightness natively, exactly +/- scroll_step_: the step is symmetric
     // and the icon updates immediately (queue_draw in apply_level). Brightness
-    // has no change-event source, so the old path -- route the notch through
-    // swayosd raise/lower and re-read /sys once, 150ms later -- both lagged (a
+    // has no change-event source, so the old path (route the notch through
+    // swayosd raise/lower and re-read /sys once, 150ms later) both lagged (a
     // late write missed the read and waited for the 2s poll) and stepped
     // unevenly up vs down (swayosd's perceptual curve). Then fire the OSD via
     // +0 to pop the same overlay without a second, differing change.
@@ -679,7 +679,7 @@ bool Gauge::handleScroll(GdkEventScroll* e) {
 // The mic is SET to the state the speaker is heading for, never toggled on its
 // own. Two independent toggles would UNMUTE an already-muted mic whenever the
 // speaker was live, so the one gesture meant to silence everything would open
-// the mic mid-call -- the opposite of what it is for. Reading the speaker's
+// the mic mid-call, the opposite of what it is for. Reading the speaker's
 // mute BEFORE firing the toggle below is what makes the target the speaker's
 // NEW state; the osd() spawn cannot have landed yet.
 //
@@ -756,7 +756,7 @@ void Gauge::draw_sun(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   const double orb_r = rad * 0.72;
   const double orb_cy = cy;   // orb stays centred; the cloud rolls across it
 
-  // fluffy cloud silhouette (a cluster of puffs, rounded all round -- no flat
+  // fluffy cloud silhouette (a cluster of puffs, rounded all round, no flat
   // rectangle). Drawn twice: a larger dark pass gives a dark edge, then
   // the light body, plus a soft underside shade for a bit of texture/contrast.
   auto draw_cloud = [&](double mx, double my, double s) {
@@ -840,7 +840,7 @@ void Gauge::draw_bulb(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   const double lvl = level_ < 0.0 ? 0.0 : level_ > 1.0 ? 1.0 : level_;
   auto c01 = [](double v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
   // Fade the glow colour toward a bright, pale warm-gold as brightness climbs
-  // past 40%, so a bright bulb reads as brighter/whiter -- but the target is
+  // past 40%, so a bright bulb reads as brighter/whiter, but the target is
   // COMPRESSED (not full white) so the per-level steps stay small and the ramp
   // reads smooth. At or below 40% the colour is untouched. This lightens every
   // element drawn in (r,g,b): the halo, the glass fill, and the filament glow
@@ -885,14 +885,14 @@ void Gauge::draw_bulb(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   };
 
   // True aspect (no horizontal distortion) so the A19 silhouette stays
-  // canonical -- glass slightly taller than wide. Kept as an explicit knob
+  // canonical: glass slightly taller than wide. Kept as an explicit knob
   // about the centre; matched by the restore at the end.
   cr->save();
   cr->translate(cx, 0.0);
   cr->scale(1.0, 1.0);
   cr->translate(-cx, 0.0);
 
-  // halo behind the bulb -- a glow OUTSIDE the glass. A faint ambient glow is
+  // halo behind the bulb: a glow OUTSIDE the glass. A faint ambient glow is
   // ALWAYS present (even hollow/off, the bulb still reads as lit glass), and it
   // grows with the level (the light it throws). The rim is drawn LAST so it
   // never washes out the shape.
@@ -957,7 +957,7 @@ void Gauge::draw_bulb(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   // glass fill: the bulb fills with light GRADUALLY across the 40->100% band
   // (clear/hollow at/below 40%), colour whitening with level (the near-white
   // fade above), so the brightening reads smoothly across the range rather
-  // than popping in near max. Boundaries stay crisp -- the rim is drawn last.
+  // than popping in near max. Boundaries stay crisp: the rim is drawn last.
   const double glass_a = c01((lvl - 0.40) / 0.60);
   if (glass_a > 0.01) {
     glass();
@@ -994,7 +994,7 @@ void Gauge::draw_bulb(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   cr->set_line_width(0.7 + 1.0 * lvl);
   cr->stroke();
 
-  // glass rim LAST -- a crisp outline. White when lit (halo), shifting
+  // glass rim LAST: a crisp outline. White when lit (halo), shifting
   // to amber as it goes hollow, so a clear bulb still "reads" as a bulb.
   glass();
   const double rb = c01((lvl - 0.80) / 0.20);   // white near max; amber <80%
@@ -1012,7 +1012,7 @@ void Gauge::draw_ring(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
                       double cy, double rad, double r, double g, double b) {
   const double a0 = 0.75 * kPi;        // min at lower-left
   const double sweep = 1.5 * kPi;      // 270deg, gap at the bottom
-  // The needle stays at the SET level even when muted -- mute is shown as a
+  // The needle stays at the SET level even when muted: mute is shown as a
   // distinct state (dial goes monochrome grey, "MUTED" in red on top), not
   // volume 0. The MUTED text is drawn by on_draw.
   const double lvl = level_ < 0.0 ? 0.0 : level_ > 1.0 ? 1.0 : level_;
@@ -1027,7 +1027,7 @@ void Gauge::draw_ring(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
 
   cr->set_line_cap(Cairo::LINE_CAP_BUTT);   // butt caps -> clean notch gaps
   // The arc is broken into NP notched pieces (wide gaps between them). Each
-  // piece is drawn as short sub-arcs so the stroke tapers -- thin at the
+  // piece is drawn as short sub-arcs so the stroke tapers: thin at the
   // minimum, thick toward 100% (width keyed to absolute position on the dial).
   const int NP = 5;
   const double cell = sweep / NP;
@@ -1078,7 +1078,7 @@ void Gauge::draw_battery(const Cairo::RefPtr<Cairo::Context>& cr, double x,
                          double y, double w, double h) {
   // A cylindrical cell lying on its side: straight top/bottom edges with the
   // left/right ENDS bowed out into elliptical caps (the bulb screw-base trick,
-  // rotated 90deg -- curved edges read as a cylinder). A vertical metal bevel
+  // rotated 90deg: curved edges read as a cylinder). A vertical metal bevel
   // catches the light along the top of the tube, over a glossy charge fill and
   // a domed terminal. An OUTSIDE halo glows red when low, green when charging.
   const double nubw = 2.6;                       // positive-terminal nub
@@ -1105,7 +1105,7 @@ void Gauge::draw_battery(const Cairo::RefPtr<Cairo::Context>& cr, double x,
   };
 
   // OUTSIDE halo (like the bulb's): a soft glow whose HOT CORE hides behind the
-  // shell, leaving only a smooth outward falloff -- no crisp rim. Contrasted
+  // shell, leaving only a smooth outward falloff, no crisp rim. Contrasted
   // to the fill so it reads as light: charging is warm yellow over a green
   // (above batt-warn) cell, lime over a warm amber/red one; else red in the
   // crit tier, amber in the warn tier. A healthy unplugged cell stays calm.
@@ -1129,7 +1129,7 @@ void Gauge::draw_battery(const Cairo::RefPtr<Cairo::Context>& cr, double x,
       hcyl(bx - pad, by - pad, bw + 2.0 * pad, bh + 2.0 * pad,
            eC + (pad > 0.0 ? pad * 0.6 : 0.0));
       // soft start at the shell (hot core hidden) but an AGGRESSIVE quadratic
-      // taper, so it blooms out yet dissipates fast -- neither a flood-filled
+      // taper, so it blooms out yet dissipates fast, neither a flood-filled
       // tile nor a sharp rim, just a whisper left where the region clips it
       const double fall = 0.02 + 0.98 * t * t;
       cr->set_source_rgba(gr, gg, gb, ga * fall * 0.38);
@@ -1259,9 +1259,9 @@ void Gauge::draw_dial(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   auto ang = [&](double f) { return a_min + f * sweep; };
   const double rf = R * 0.80;          // face radius (inside the bezel)
 
-  // Housing theme -- the ONLY thing differing between the dials. Mnemonic:
+  // Housing theme: the ONLY thing differing between the dials. Mnemonic:
   // CPU is COLD (gunmetal bezel + slate face) with a blue chip; GPU is GOLD
-  // (brass bezel + aged-brown face -- and its square mounting plate turns brass
+  // (brass bezel + aged-brown face; and its square mounting plate turns brass
   // too) with the nvidia-green fan glyph. The naked round CPU dial suits bare
   // steel; the bracket-mounted GPU wears the warmer brass. The green/amber/red
   // band and the white needle are identical, so they read as a matched pair.
@@ -1293,7 +1293,7 @@ void Gauge::draw_dial(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   // corners filling the dead space around the bezel so the pair reads as a
   // bracket-mounted GPU sensor vs the CPU's bare round dial. The dial keeps its
   // full size (plate only fractionally wider than bezel); the lighting is
-  // deliberately SUBTLE -- a soft top-lit face and a faint chamfer -- so the
+  // deliberately SUBTLE, a soft top-lit face and a faint chamfer, so the
   // dial stays the star. The corner bosses below bolt it down. Drawn first.
   if (gpu_) {
     const double hp = R * 1.06;
@@ -1327,7 +1327,7 @@ void Gauge::draw_dial(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   }
 
   // GPU only: 4 bolted mounting bosses in the corners (on the plate, behind the
-  // round bezel) -- the flanges that bracket the instrument down, in the dead
+  // round bezel): the flanges that bracket the instrument down, in the dead
   // corner space. A bolt hole + top glint gives each one depth.
   if (gpu_) {
     for (int i = 0; i < 4; i++) {
@@ -1353,7 +1353,7 @@ void Gauge::draw_dial(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
     }
   }
 
-  // soft drop shadow -- the instrument sits raised on the bar
+  // soft drop shadow: the instrument sits raised on the bar
   cr->arc(cx, cy + R * 0.07, R, 0, 2 * kPi);
   cr->set_source_rgba(0, 0, 0, 0.35);
   cr->fill();
@@ -1370,7 +1370,7 @@ void Gauge::draw_dial(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   cr->set_source_rgba(0.10, 0.08, 0.04, 0.9);
   cr->stroke();
 
-  // dark face with an edge vignette (aged brown or cool slate per the theme) --
+  // dark face with an edge vignette (aged brown or cool slate per the theme),
   // dark enough that the zone band and the white-keyed needle/text really pop.
   auto face = Cairo::RadialGradient::create(cx, cy - rf * 0.2, rf * 0.2, cx, cy,
                                             rf);
@@ -1380,7 +1380,7 @@ void Gauge::draw_dial(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   cr->set_source(face);
   cr->fill();
 
-  // GPU only: faint concentric machined rings -- a turned-metal face vs the
+  // GPU only: faint concentric machined rings, a turned-metal face vs the
   // CPU's matte parchment. Kept low-alpha and inside the tick ring so it never
   // competes with the band, needle, or readout.
   if (gpu_) {
@@ -1393,7 +1393,7 @@ void Gauge::draw_dial(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   }
 
   // etched domain glyph on the upper face (drawn UNDER the needle): a chip
-  // (CPU) or a fan (GPU), in the accent colour -- the identity mark that pairs
+  // (CPU) or a fan (GPU), in the accent colour: the identity mark that pairs
   // with each metric's graph colour.
   {
     const double ix = cx, iy = cy - rf * 0.46, s = rf * 0.26;
@@ -1429,7 +1429,7 @@ void Gauge::draw_dial(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
     }
   }
 
-  // FAT green / amber / red zone band -- the at-a-glance scale. Which zone the
+  // FAT green / amber / red zone band: the at-a-glance scale. Which zone the
   // needle sits in reads instantly at any size, where fine ticks turn to mush.
   auto clampf = [](double x) { return x < 0 ? 0.0 : (x > 1 ? 1.0 : x); };
   const double f_warm =
@@ -1502,8 +1502,8 @@ void Gauge::draw_dial(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   cr->fill();
 
   // Fahrenheit readout, sitting LOW so it overlays the bottom lip (not inside
-  // the face). Coloured by the current zone -- so the number reinforces the
-  // state and does not fight the white needle -- with a heavy black
+  // the face). Coloured by the current zone, so the number reinforces the
+  // state and does not fight the white needle, with a heavy black
   // outline so it reads over the brass lip and the wallpaper beyond.
   char buf[16];
   std::snprintf(buf, sizeof buf, "%.0f", temp_c_ * 9.0 / 5.0 + 32.0);
@@ -1564,7 +1564,7 @@ bool Gauge::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
   double r = col.get_red(), g = col.get_green(), b = col.get_blue();
 
   // brightness/volume carry no on-widget number (the value lives in the hover
-  // popup); only the battery shows a % -- underneath a full-width graphic.
+  // popup); only the battery shows a %, underneath a full-width graphic.
   if (kind_ == Kind::Brightness) {
     if (bulb_style_)
       // nudged a touch below centre: the bulb reads better with more room above
@@ -1578,7 +1578,7 @@ bool Gauge::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
   } else if (kind_ == Kind::Volume) {
     draw_ring(cr, w / 2.0, h / 2.0, std::min(w, h) * 0.40, r, g, b);
     if (muted_) {
-      // "MUTED" fit to the width, black-outlined and HUGGING THE BOTTOM line --
+      // "MUTED" fit to the width, black-outlined and HUGGING THE BOTTOM line:
       // the shared readout idiom (battery %, the temp dial, the cal card).
       cr->select_font_face("sans-serif", Cairo::FONT_SLANT_NORMAL,
                            Cairo::FONT_WEIGHT_BOLD);

@@ -17,7 +17,7 @@ index 6a0e3d63..3f258bb3 100644
 +  // tackup hover-zoom: opt a module (or a whole group) INTO the magnify effect
 +  // with "zoomable": true (adds the class the overlay gates on; inherited by
 +  // every leaf in a group), or OUT of it within a zoomable cluster with
-+  // "zoomable": false (a "no-zoom" veto -- separators, the copyq readout).
++  // "zoomable": false (a "no-zoom" veto: separators, the copyq readout).
 +  if (config_["zoomable"].isBool())
 +    event_box_.get_style_context()->add_class(
 +        config_["zoomable"].asBool() ? "zoomable" : "no-zoom");

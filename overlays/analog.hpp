@@ -13,7 +13,7 @@ namespace waybar::modules::analog {
 
 // A small analog clock drawn in Cairo, in the sysmon/gauge "instrument" idiom:
 // an inset dark face with a bevelled rim, hour ticks, and hour + minute hands
-// (white with a dark outline so they read on any wallpaper). No second hand --
+// (white with a dark outline so they read on any wallpaper). No second hand,
 // so it only repaints on the minute and costs a single slow timer. Meant to sit
 // beside the digital date/time. Registered as `clock/analog`.
 class Clock final : public waybar::AModule {

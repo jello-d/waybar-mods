@@ -27,7 +27,7 @@ Clock::Clock(const std::string& id, const waybar::Bar& bar,
                         ? bar_.config["height"].asInt() / 48.0
                         : 1.0;
   size_ = static_cast<int>(size_ * ui + 0.5);
-  // The side margins are fixed px, so scale them with the bar too -- else a
+  // The side margins are fixed px, so scale them with the bar too, else a
   // compact (short) bar keeps the full 12px left gap and reads lopsided next to
   // the tighter digital-clock side. No-op at base (ui == 1).
   hmargin_l_ = static_cast<int>(hmargin_l_ * ui + 0.5);
@@ -84,7 +84,7 @@ bool Clock::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
 
   cr->set_antialias(Cairo::ANTIALIAS_DEFAULT);
 
-  // Accent colour from CSS (#analog-clock color) -- used for the 12 marker and
+  // Accent colour from CSS (#analog-clock color), used for the 12 marker and
   // the hub, so the face stays neutral but carries a hint of the palette.
   auto sc = event_box_.get_style_context();
   const Gdk::RGBA acc = sc->get_color(sc->get_state());

@@ -16,21 +16,21 @@ build of pristine Waybar.
 
 Overlay modules (in `overlays/`, registered via `overlays/registration.patch`):
 
-- `wayfire/taskbar` — lists and switches the compositor's windows.
-- `sysmon/graph` — a per-metric system monitor drawn as a Cairo line graph
+- `wayfire/taskbar`: lists and switches the compositor's windows.
+- `sysmon/graph`: a per-metric system monitor drawn as a Cairo line graph
   (this replaced cava, which is disabled in the build).
-- `hw/gauge` — brightness / volume / battery, drawn as Cairo glyphs.
-- `clock/analog` — a Cairo analog clock face beside the digital clock.
-- `media/card` — a now-playing card (cover art, marquee, transport, scrubber).
-- `hw/bluetooth` — a Bluetooth indicator reading BlueZ over D-Bus.
-- `cal/card` — a next-meeting card with a live countdown.
+- `hw/gauge`: brightness / volume / battery, drawn as Cairo glyphs.
+- `clock/analog`: a Cairo analog clock face beside the digital clock.
+- `media/card`: a now-playing card (cover art, marquee, transport, scrubber).
+- `hw/bluetooth`: a Bluetooth indicator reading BlueZ over D-Bus.
+- `cal/card`: a next-meeting card with a live countdown.
 
 Behaviour patches (in `patches/`):
 
-- `flush-tooltips` — route every module's tooltip through one shared popup.
-- `hover-zoom` — a hover magnifier overlay (opt-in per module).
-- `tray-sort` — a stable, config-driven SNI tray order.
-- `sni-refetch` — re-fetch SNI properties when the proxy cache races empty, so
+- `flush-tooltips`: route every module's tooltip through one shared popup.
+- `hover-zoom`: a hover magnifier overlay (opt-in per module).
+- `tray-sort`: a stable, config-driven SNI tray order.
+- `sni-refetch`: re-fetch SNI properties when the proxy cache races empty, so
   Chromium/Electron tray icons are not dropped.
 - `tray-bus`: a tray hosting the items of another D-Bus address (`"bus"`), so
   a second tray can show a separate session's icons (another user's apps,

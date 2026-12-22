@@ -23,7 +23,7 @@ index c6fdff3e..129e8597 100644
 +  if (isTooltip) {
 +    event_box_.add_events(Gdk::POINTER_MOTION_MASK);
 +    // Opt-in "tooltip-center": true centres the callout under the icon (a
-+    // vertical tail) instead of the default off-to-a-side offset -- for a
++    // vertical tail) instead of the default off-to-a-side offset, for a
 +    // centred element like the clock.
 +    const bool center =
 +        config_["tooltip-center"].isBool() && config_["tooltip-center"].asBool();
@@ -54,7 +54,7 @@ index c6fdff3e..129e8597 100644
 +        [tt_at](GdkEventMotion* e) { tt_at(e->x_root, e->y_root); return false; });
 +    event_box_.signal_leave_notify_event().connect([this](GdkEventCrossing* e) {
 +      // Ignore crossings INTO a child window (e.g. a DrawingArea with its own
-+      // window, like hw/gauge) -- the pointer is still inside the module, so
++      // window, like hw/gauge): the pointer is still inside the module, so
 +      // the callout must stay up; otherwise it only shows in the module's gaps.
 +      if (e->detail == GDK_NOTIFY_INFERIOR) return false;
 +      FlushTooltip::instance().hide();

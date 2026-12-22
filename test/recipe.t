@@ -20,7 +20,7 @@ for _f in $(grep -oE '\$PAT/[A-Za-z0-9_.-]+' "$_r" | sed 's,[$]PAT/,,' \
 done
 [ -z "$_missing" ] || fail "recipe references missing files:$_missing"
 
-# and nothing in overlays/patches is orphaned (referenced nowhere) -- an unused
+# and nothing in overlays/patches is orphaned (referenced nowhere): an unused
 # source is either a forgotten wiring or dead weight.
 _orphan=
 for _p in "$HERE"/overlays/* "$HERE"/patches/*; do

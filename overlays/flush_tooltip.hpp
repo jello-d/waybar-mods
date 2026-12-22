@@ -118,13 +118,13 @@ class FlushTooltip {
     // LOCAL (0..width); pointer x_root is likewise local, so hit test agrees.
     // geo, however, is GLOBAL (x = monitor's origin: 0, 2160, 4320 ...). The
     // layer margins we set are relative to the monitor gtk_layer_set_monitor()
-    // pins us to, i.e. also LOCAL -- so only geo's WIDTH/HEIGHT are meaningful
+    // pins us to, i.e. also LOCAL, so only geo's WIDTH/HEIGHT are meaningful
     // here; its origin is treated as 0. Subtracting geo.get_x() (as this did)
     // pinned every tooltip to the left edge on the 2nd/3rd output. Keep all the
     // math below local.
     const int mon_w = geo.get_width();
     // Flip for a bottom bar (tail points DOWN, body above). Detect it from the
-    // BAR's own layer-shell anchor -- a layer-shell surface's get_origin() is
+    // BAR's own layer-shell anchor: a layer-shell surface's get_origin() is
     // unreliable (often 0,0), so icon screen-Y can't tell top from bottom.
     flip_ = false;
     if (auto* tw = dynamic_cast<Gtk::Window*>(module.get_toplevel())) {
@@ -223,7 +223,7 @@ class FlushTooltip {
 
   // First tooltip (markup preferred, else escaped text) set on `w` or any
   // descendant; empty if none. Reads the PROPERTY directly (not has-tooltip),
-  // which killNativeTooltip() leaves intact -- so it is the flush callout's
+  // which killNativeTooltip() leaves intact, so it is the flush callout's
   // source of truth.
   static std::string findTooltip(Gtk::Widget& w) {
     const auto m = w.get_tooltip_markup();
@@ -265,7 +265,7 @@ class FlushTooltip {
   }
 
   // Deepest descendant of `root` (or root) that HAS a tooltip AND whose screen
-  // rect contains (sx, sy) -- so a multi-icon module (the tray) shows the
+  // rect contains (sx, sy), so a multi-icon module (the tray) shows the
   // tooltip of the icon actually under the pointer. nullptr if none.
   static Gtk::Widget* pickTooltipped(Gtk::Widget& root, int sx, int sy) {
     if (auto* c = dynamic_cast<Gtk::Container*>(&root)) {
@@ -292,7 +292,7 @@ class FlushTooltip {
   // ownTooltip()/findTooltip() still read it for the flush callout. Idempotent
   // per widget (guarded by a data flag) and permanent, so unlike clearing
   // has-tooltip there is nothing for a module's own tooltip updates to race
-  // against -- this is the holistic fix, and it retires the re-suppress timer.
+  // against: this is the holistic fix, and it retires the re-suppress timer.
   static void killNativeTooltip(Gtk::Widget& w) {
     GtkWidget* gw = GTK_WIDGET(w.gobj());
     if (g_object_get_data(G_OBJECT(gw), "flush-native-killed") == nullptr) {
@@ -354,7 +354,7 @@ class FlushTooltip {
  private:
   // Base geometry, tuned for the 48px bar. show() scales copies of these (and
   // the font) by scale_ = bar_h / 48, so the callout grows with the bar height
-  // -- ~1.25x on the 3-monitor wall's 60px bar, 1.0 on the base bar (manifold
+  // (~1.25x on the 3-monitor wall's 60px bar, 1.0 on the base bar; manifold
   // untouched). Keyed off the hovered module's bar, exactly like media/card.
   static constexpr int kPad = 9;      // body text padding
   static constexpr int kImgGap = 10;  // gap between image and text
@@ -392,7 +392,7 @@ class FlushTooltip {
     Pango::FontDescription d("Sans");
     d.set_size(static_cast<int>(11 * scale_ * PANGO_SCALE + 0.5));   // 11pt
     l->set_font_description(d);
-    // Pango units (PANGO_SCALE per px) -- unambiguous; the pixel-flag form is
+    // Pango units (PANGO_SCALE per px): unambiguous; the pixel-flag form is
     // unreliable and lands the stop near 0, which staggers by label length.
     Pango::TabArray tabs(1, false);
     tabs.set_tab(0, Pango::TAB_LEFT,
@@ -400,7 +400,7 @@ class FlushTooltip {
     l->set_tabs(tabs);
   }
 
-  // Set the layout from `s`, treating it as Pango markup only if it PARSES --
+  // Set the layout from `s`, treating it as Pango markup only if it PARSES,
   // otherwise plain text. A tooltip-format like "Places & bookmarks" carries a
   // bare '&', which is invalid markup and would render an empty label.
   static void applyText(const Glib::RefPtr<Pango::Layout>& layout,
@@ -413,7 +413,7 @@ class FlushTooltip {
   }
 
   // Outline: a rounded body with a tapered tail poking out of its top edge at
-  // base_cx_, apex at (tip_x_, 0) -- the bar edge under the icon.
+  // base_cx_, apex at (tip_x_, 0): the bar edge under the icon.
   void path(const Cairo::RefPtr<Cairo::Context>& cr) const {
     const double r = rad_, bx = body_x_, bw = body_w_, bh = body_h_;
     const double bcx = base_cx_, hw = tailW_ / 2.0, tx = tip_x_, kPi = M_PI;

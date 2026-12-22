@@ -4,7 +4,7 @@
 #
 #   1. STATIC: the header's constants are compared, at COMPILE time, against the
 #      literal offset table from docs/contract.md restated here. A third copy of
-#      the layout on purpose -- if the header drifts, this fails to build.
+#      the layout on purpose: if the header drifts, this fails to build.
 #   2. CROSS-LANGUAGE: the now-playing package's Python WRITER lays down a known
 #      frame and this C++ READER decodes it. That is the bug neither repo can
 #      find alone: two independent implementations of one layout silently
@@ -98,7 +98,7 @@ echo "$out" | grep -q '^read=absent' || fail "absent frame misreported: $out"
 # Locate the PACKAGE and the frame MODULE separately, because conflating them
 # made this test lie. It used to probe for one filename, so when the package
 # renamed it (npframe.py -> npframe_lib.py, 2026-09-29, for the _lib classifier
-# convention) the probe found nothing and PASSED with "offsets only" -- silently
+# convention) the probe found nothing and PASSED with "offsets only", silently
 # dropping the roundtrip that is the ONLY guard against this header and that
 # writer disagreeing about the layout, while still reporting green.
 #
@@ -147,7 +147,7 @@ F.Writer().publish(status=F.STATUS_PAUSED, source=F.SOURCE_CAST,
 EOF
 
 out=$(XDG_RUNTIME_DIR=$T "$T/t") || fail "C++ could not read the frame: $out"
-check() {   # <key=value> -- the value Python wrote must be what C++ decoded
+check() {   # <key=value>: the value Python wrote must be what C++ decoded
   echo "$out" | grep -qx "$1" || fail "C++/Python disagree: want '$1' in: $out"
 }
 check 'read=ok'

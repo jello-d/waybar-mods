@@ -90,7 +90,7 @@ index 34a3c05f..5286ed74 100644
  }
  
 +// Order the tray's items by the "order" config (a list of SNI ids/titles),
-+// then alphabetically for anything unlisted -- a stable, config-driven order
++// then alphabetically for anything unlisted: a stable, config-driven order
 +// (SNI items otherwise appear in nondeterministic registration order).
 +void Tray::sortItems() {
 +  const auto& order = config_["order"];

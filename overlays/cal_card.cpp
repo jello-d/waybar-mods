@@ -51,7 +51,7 @@ Card::Card(const std::string& id, const waybar::Bar& bar,
   area_.set_margin_end(hmargin_);
   area_.signal_draw().connect(sigc::mem_fun(*this, &Card::on_draw));
   event_box_.add(area_);
-  event_box_.show_all();   // always shown -- an explicit "nothing" when idle
+  event_box_.show_all();   // always shown: an explicit "nothing" when idle
 
   readState();
   // The minute countdown moves slowly and the fetcher rewrites the file every
@@ -75,7 +75,7 @@ auto Card::update() -> void {
 }
 
 // Parse an RFC3339 start ("2026-07-31T16:30:00-04:00") -> local HH:MM and the
-// unix epoch. A fallback for a fetcher predating the time/start_epoch fields --
+// unix epoch. A fallback for a fetcher predating the time/start_epoch fields:
 // a stale deploy still shows the time + countdown instead of dropping them.
 static bool parse_iso(const std::string& s, long& epoch, std::string& hhmm) {
   int Y, Mo, D, H, Mi, S, oh = 0, om = 0;
@@ -132,7 +132,7 @@ bool Card::readState() {
         }
       }
       // Horizon: an event more than max_days_ CALENDAR days out (in local time)
-      // is treated as nothing upcoming -- the card is a soon-list.
+      // is treated as nothing upcoming: the card is a soon-list.
       if (start_epoch_ > 0) {
         std::time_t now = std::time(nullptr);
         std::tm nt = *std::localtime(&now);
@@ -184,7 +184,7 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
 
   // Text scales with the bar height (ui = bar_h/48). ONE-SIDED: amplify the
   // deviation only when scaling UP (wall); scale DOWN linearly (a compact
-  // low-res bar). ui == 1 => fscale == 1 either way -- a no-op, manifold safe.
+  // low-res bar). ui == 1 => fscale == 1 either way: a no-op, manifold safe.
   const double fscale =
       ui_scale_ < 1.0 ? ui_scale_ : 1.0 + (ui_scale_ - 1.0) * 2.4;
   auto font = [fscale](const char* base, double pt) {
@@ -232,7 +232,7 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
   }
   const bool hasCd = !cd.empty();
 
-  // Weekday label -- shown ABOVE the time ONLY when not today
+  // Weekday label: shown ABOVE the time ONLY when not today
   // (a different local calendar day than now). Derived from the start epoch, so
   // it needs no extra field from the fetcher.
   std::string weekday;
@@ -278,8 +278,8 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
     return true;
   }
 
-  // --- LEFT: the bold time, the countdown nested right under it, and -- when
-  //     the appt is not today -- the weekday nested right above it (a tight
+  // --- LEFT: the bold time, the countdown nested right under it, and, when
+  //     the appt is not today, the weekday nested right above it (a tight
   //     three-line stack), with the gcal icon hugging it on the side --------
   auto timeLay = lay(
       "<span fgcolor='#f2f5fb' weight='bold'>" + esc(time_) + "</span>", "Sans",
@@ -301,10 +301,10 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
     cdLay->get_pixel_size(cdW, cdH);
   }
   // The time+countdown are a vcentred pair (the countdown pulls up into the
-  // time's digit-only descent) -- and the TIME stays put whether or not there's
+  // time's digit-only descent), and the TIME stays put whether or not there's
   // a weekday. The weekday (when not today) is stamped ON TOP of the time's
   // upper part: it sits at the top and may obscure part of the time, which is
-  // harmless -- it is absent on the actual day, so nothing is lost. Drawn LAST.
+  // harmless: it is absent on the actual day, so nothing is lost. Drawn LAST.
   const double tighten = hasCd ? std::max(4.0, twH * 0.32) : 0;
   const double timeBlock = hasCd ? (twH - tighten + cdH) : twH;
   const double timeTop = (h - timeBlock) / 2;   // vertically centred

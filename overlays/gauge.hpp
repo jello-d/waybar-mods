@@ -19,17 +19,17 @@ namespace waybar::modules::hw {
 // instances it per metric via the factory's name#id split (hw/gauge#brightness,
 // hw/gauge#volume, hw/gauge#battery), each carrying its own `kind`. No font
 // glyphs: every icon is drawn (a sun, a volume ring, a filling battery), so
-// state channels stay independent -- e.g. battery charge (fill + colour) and
+// state channels stay independent, e.g. battery charge (fill + colour) and
 // charging (a bolt overlay) never share one glyph.
 //
 // The battery's charge TIERS are user-set ("batt-warn" / "batt-crit", in
 // percent) and each carries an optional hook ("on-warn" / "on-crit" /
-// "on-normal") spawned when the charge crosses INTO that tier -- so a consumer
+// "on-normal") spawned when the charge crosses INTO that tier, so a consumer
 // wires a notification off the bar's existing poll instead of running its own.
 // A hook is either a command string (fires on any crossing) or an object
 // scoping it to the power state, which may carry a DIFFERENT command for each:
 // {"unplugged": "dim-the-hub", "plugged": "wake-the-hub"}. That is the point of
-// the scope -- a notification usually only makes sense while draining, but a
+// the scope: a notification usually only makes sense while draining, but a
 // peripheral wants opposite actions in the two directions. The slots are named
 // for plugged_, the state they test; see batt_hook for why not "ac"/"battery".
 //
@@ -41,7 +41,7 @@ namespace waybar::modules::hw {
 // Data is read without a poll-driven fork: volume comes from libpulse
 // (util::AudioBackend, event-driven); brightness and battery are tiny /sys
 // reads on a slow timer (plus an immediate re-read after a scroll). The numeric
-// readout is a transient overlay -- brightness/volume show their % only while
+// readout is a transient overlay: brightness/volume show their % only while
 // changing, then hide; battery always shows.
 class Gauge final : public waybar::AModule {
  public:
@@ -91,7 +91,7 @@ class Gauge final : public waybar::AModule {
   // battery: the two user-set tier boundaries (config "batt-warn"/"batt-crit",
   // given in PERCENT, held here as a 0..1 fraction to match level_). Defaults
   // are the tiers this gauge drew before they were configurable. Crossing INTO
-  // a tier spawns that tier's hook -- config "on-warn" / "on-crit" /
+  // a tier spawns that tier's hook: config "on-warn" / "on-crit" /
   // "on-normal", each optional: an undefined one fires nothing. A hook may be
   // scoped (and given a different command) per power state; see batt_hook.
   double batt_warn_ = 0.40;     // green -> amber boundary
@@ -103,8 +103,8 @@ class Gauge final : public waybar::AModule {
   std::string bl_dir_;          // backlight sysfs dir (brightness)
   std::string bat_dir_;         // battery sysfs dir
 
-  // temp: an industrial pressure-gauge dial reading a CPU package sensor, or --
-  // with "source":"gpu" -- the Nvidia GPU via NVML. gpu_ also picks the housing
+  // temp: an industrial pressure-gauge dial reading a CPU package sensor, or,
+  // with "source":"gpu": the Nvidia GPU via NVML. gpu_ also picks the housing
   // theme: brass + brown + a blue chip (CPU) vs gunmetal + slate + a green
   // fan glyph (GPU), so the two dials read as a matched pair, distinct at a
   // glance. The green/amber/red band + white needle stay identical (universal
@@ -128,7 +128,7 @@ class Gauge final : public waybar::AModule {
 
   // battery detail popup: a gtk-layer-shell overlay window anchored just under
   // the bar (GTK tooltips float near the pointer; popovers don't render on a
-  // layer-shell bar -- so we draw our own).
+  // layer-shell bar, so we draw our own).
   std::string tip_text_;   // readout published as a GTK tooltip
   bool hovered_ = false;
 

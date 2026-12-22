@@ -81,7 +81,7 @@ Taskbar::Taskbar(const std::string& id, const waybar::Bar& bar,
   box_.set_hexpand(false);
   box_.set_halign(Gtk::ALIGN_START);
 
-  // Row width BUDGET comes from THIS bar's output (not the global primary --
+  // Row width BUDGET comes from THIS bar's output (not the global primary:
   // on a multi-output setup those differ), minus room for the modules that
   // share the bar: the launcher icons on the left and the clipboard preview
   // on the right. This is only a budget for per-button widths; the taskbar
@@ -476,10 +476,10 @@ void Taskbar::rebuild(const std::vector<View>& views) {
   // Uniform button width: divide the available row width among the visible
   // buttons, capped at button_max_width_ and floored at an icon-only width,
   // so the row always fits and every button is the same size. Below a text
-  // threshold the title is dropped entirely (icon only) -- the extreme the
+  // threshold the title is dropped entirely (icon only): the extreme the
   // row degrades to as the window count climbs.
   // Scale the app icon with the bar height (ui = bar_h/48), like the other
-  // native modules -- so a compact low-res bar shrinks the icons instead of
+  // native modules, so a compact low-res bar shrinks the icons instead of
   // being floored by them. ui == 1 at the base is a strict no-op.
   const double ui = bar_.config["height"].isInt()
                         ? bar_.config["height"].asInt() / 48.0 : 1.0;
@@ -489,7 +489,7 @@ void Taskbar::rebuild(const std::vector<View>& views) {
   // Two regimes, one shared width so buttons stay uniform. While a title fits
   // (per >= text_threshold) buttons stretch to divide the available width,
   // capped at button_max_width_. Once there is no room for a title they go
-  // icon-only AND stay COMPACT at icon_only_w rather than stretching -- wide,
+  // icon-only AND stay COMPACT at icon_only_w rather than stretching: wide,
   // near-empty icon buttons look too generous; the row instead ends early and
   // leaves whitespace before the right-hand modules. icon_only_w is also the
   // hard floor, so the row always collapses to fit every window.

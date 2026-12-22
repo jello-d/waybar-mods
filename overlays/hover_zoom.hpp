@@ -1,21 +1,21 @@
 #pragma once
 
-// HoverZoom -- a shared, macOS-dock-style hover magnifier for ANY icon-shaped
+// HoverZoom: a shared, macOS-dock-style hover magnifier for ANY icon-shaped
 // widget in the bar. On hover of a widget that sits under a ".zoomable"
 // ancestor, it CAPTURES the widget's rendered pixels (gtk_widget_draw) and
 // redraws them MAGNIFIED, with a soft halo, on a layer-shell OVERLAY surface
 // floating above the bar. Because it is a separate surface, the zoomed icon and
-// halo bleed freely OVER neighbours and past bar edges -- no per-widget clip,
+// halo bleed freely OVER neighbours and past bar edges; no per-widget clip,
 // no per-icon CSS zoom/glow, no ink-region trick. And because it magnifies
 // captured pixels not re-rendered from a source, it is agnostic to what
 // the widget is: a CSS launcher, a Cairo gauge dial, a foreign StatusNotifier
-// tray icon -- one mechanism covers them all.
+// tray icon: one mechanism covers them all.
 //
 // Wiring (see the waybar-hover-zoom patch): AModule calls attach(event_box_) on
 // every module, and adds the CSS class "zoomable" to any module/group whose
 // config carries "zoomable": true. Opt-in is therefore per CLUSTER: tag a group
-// (group/launchers, group/gadgets, ...) and every leaf inside it -- launchers,
-// gauges, tray icons -- inherits the effect. sysmon and now-playing are simply
+// (group/launchers, group/gadgets, ...) and every leaf inside it (launchers,
+// gauges, tray icons) inherits the effect. sysmon and now-playing are simply
 // not tagged. Header-only, exactly like flush_tooltip.hpp.
 
 #include <gtk-layer-shell.h>
@@ -48,7 +48,7 @@ class HoverZoom {
 
   // Wire a module: any leaf under a .zoomable ancestor magnifies on hover. The
   // gate is evaluated at hover time (class added in the AModule ctor), so
-  // this can be attached unconditionally -- it no-ops for non-zoomable modules.
+  // this can be attached unconditionally: it no-ops for non-zoomable modules.
   static void attach(Gtk::EventBox& ebox) {
     ebox.add_events(Gdk::POINTER_MOTION_MASK);
     ebox.signal_enter_notify_event().connect([&ebox](GdkEventCrossing* e) {
@@ -63,7 +63,7 @@ class HoverZoom {
     });
     ebox.signal_leave_notify_event().connect([&ebox](GdkEventCrossing* e) {
       // A crossing INTO a child window (e.g. a gauge DrawingArea) is still
-      // inside the module -- keep the zoom up; only a real exit hides it.
+      // inside the module: keep the zoom up; only a real exit hides it.
       if (e->detail == GDK_NOTIFY_INFERIOR) return false;
       instance().leaveFrom(&ebox);
       return false;
@@ -75,7 +75,7 @@ class HoverZoom {
     if (!ancestorHasClass(root, "zoomable")) return;   // skip non-clusters
     Gtk::Widget* leaf = deepestAt(root, sx, sy);
     // Zoom only a genuine leaf ICON that opts in. Skip: a multi-child container
-    // (the pointer is in a GAP between icons -- e.g. tray items -- where
+    // (the pointer is in a GAP between icons, e.g. tray items, where
     // deepestAt lands on the container, not an icon); and anything vetoed with
     // a "no-zoom" nearer than the cluster's "zoomable" (separators, the wide
     // copyq readout).
@@ -125,7 +125,7 @@ class HoverZoom {
   }
 
   // A single icon, not a gap. A container with 2+ kids is a cluster/gap (the
-  // tray box between icons, a group box between modules) -- don't magnify it.
+  // tray box between icons, a group box between modules): don't magnify it.
   static bool isLeafIcon(Gtk::Widget& w) {
     auto* c = dynamic_cast<Gtk::Container*>(&w);
     return c == nullptr || c->get_children().size() <= 1;
@@ -138,8 +138,8 @@ class HoverZoom {
   }
 
   // Deepest descendant of `root` whose rect contains (sx,sy). This is the
-  // individual icon under the pointer -- the tray icon, the launcher, the gauge
-  // DrawingArea -- not the whole cluster.
+  // individual icon under the pointer: the tray icon, the launcher, the gauge
+  // DrawingArea, not the whole cluster.
   static Gtk::Widget* deepestAt(Gtk::Widget& root, int sx, int sy) {
     const Gdk::Rectangle r = FlushTooltip::screenRect(root);
     if (r.get_width() <= 0 || sx < r.get_x() ||
@@ -184,7 +184,7 @@ class HoverZoom {
 
   // Capture `leaf`'s current appearance into an ARGB surface at its own size
   // (HiDPI-correct via device scale). Base state, since we no longer apply a
-  // CSS hover zoom -- so the capture is always the clean icon.
+  // CSS hover zoom, so the capture is always the clean icon.
   void capture(Gtk::Widget& leaf) {
     const auto a = leaf.get_allocation();
     cap_w_ = a.get_width();
@@ -204,7 +204,7 @@ class HoverZoom {
     // gtk_widget_draw renders the widget to the current origin (0,0), so the
     // icon lands filling the surface. It also applies the widget's OWN opacity,
     // and while zoomed we hide the original (opacity 0) so a hollow glyph does
-    // not double up behind the magnified copy -- so force full opacity JUST for
+    // not double up behind the magnified copy, so force full opacity JUST for
     // the capture, then restore. Synchronous, so the live widget never repaints
     // visible in between.
     const double op = leaf.get_opacity();
@@ -225,12 +225,12 @@ class HoverZoom {
       return;
     }
     // Hide the ORIGINAL while its magnified copy is up, so a hollow icon (the
-    // power glyph, a wifi wedge) shows plain bar through it -- not a second,
+    // power glyph, a wifi wedge) shows plain bar through it, not a second,
     // un-zoomed icon doubling behind the magnified one.
     leaf.set_opacity(0.0);
 
     // Leaf rect + monitor (monitor-local coords; a layer-shell toplevel reports
-    // origin 0,0, so screenRect is already monitor-local -- see flush_tooltip).
+    // origin 0,0, so screenRect is already monitor-local; see flush_tooltip).
     const Gdk::Rectangle lr = FlushTooltip::screenRect(leaf);
     auto lwin = leaf.get_window();
     auto display = Gdk::Display::get_default();
@@ -258,7 +258,7 @@ class HoverZoom {
     // Overlay box: big enough for the icon at full zoom + halo, centred on the
     // icon. Horizontal margin is from the LEFT edge; vertical is from whichever
     // bar edge we are anchored to.
-    // Size the zoom+halo off the icon HEIGHT, never the width -- a wide readout
+    // Size the zoom+halo off the icon HEIGHT, never the width: a wide readout
     // (the copyq preview, the battery) must not get a width-sized halo.
     const double base = lr.get_height();
     const double halfMag = base * (kZoom * 0.5 + kHalo);   // icon+halo half
@@ -272,7 +272,7 @@ class HoverZoom {
     // A layer-shell surface cannot extend PAST its anchored edge (a negative
     // margin is clamped to 0), so we do NOT centre the window on the icon.
     // Instead pin it FLUSH to the bar edge (margin 0) and place the icon at its
-    // true offset inside the window -- the magnified icon straddles the bar
+    // true offset inside the window: the magnified icon straddles the bar
     // and grows out into the desktop, dock-style, instead of landing below it.
     win_h_ = static_cast<int>(edge_dist + halfMag) + 6;
     const int vmargin = 0;

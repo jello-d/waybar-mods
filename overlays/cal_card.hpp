@@ -27,7 +27,7 @@ class CardArea : public Gtk::DrawingArea {
 
 // The next-meeting card, drawn in Cairo: the Google Calendar icon on the left
 // with the LIVE countdown overlaid at its base (black-outlined, like the dial
-// readouts), and two text lines to its right -- the start time + meeting name
+// readouts), and two text lines to its right: the start time + meeting name
 // (+ attendee count in parens), then the local room. Reads ONLY the tmpfs
 // summary corp-cal-fetch writes (no credential, no network); recomputes the
 // countdown from the start epoch each tick. Collapses when nothing is upcoming.

@@ -184,7 +184,7 @@ void Bluetooth::draw_rune(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
 
 // A vertical cell that reuses the system battery gauge's look (metal shell +
 // dark cavity + glossy draining fill + domed terminal), slimmer and MONOCHROME
-// BLUE -- orange when critically low (no green/amber, no charge glow/bolt).
+// BLUE, orange when critically low (no green/amber, no charge glow/bolt).
 void Bluetooth::draw_battery(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
                              double cy, double h, double level) {
   const double lvl = level < 0 ? 0 : (level > 1 ? 1 : level);
@@ -232,7 +232,7 @@ void Bluetooth::draw_battery(const Cairo::RefPtr<Cairo::Context>& cr, double cx,
   cr->set_source_rgba(0.14, 0.15, 0.19, 1.0);
   cr->stroke();
 
-  // dark cavity, inset a THIN frame -- keep the metal to a sliver so the blue
+  // dark cavity, inset a THIN frame; keep the metal to a sliver so the blue
   // meter is the sea, not a footer.
   const double ft = std::max(1.1, bw * 0.12), ex = e * 0.7;
   const double ix = bx + ft, iy = by + ft, iw = bw - 2 * ft, ih = bh - 2 * ft;

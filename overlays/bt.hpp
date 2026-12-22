@@ -14,12 +14,12 @@
 namespace waybar::modules::hw {
 
 // A Cairo-drawn Bluetooth indicator (no font glyphs), the sibling of hw/gauge.
-// Draws the Bluetooth rune -- coloured by connection state (grey off, dim blue
-// on, bright blue connected) -- and, when the connected device reports battery
+// Draws the Bluetooth rune, coloured by connection state (grey off, dim blue
+// on, bright blue connected), and, when the connected device reports battery
 // over BlueZ (Battery1), a sleek vertical battery that drains with the level,
 // with the % overlaid across both at the bottom (black-outlined, like the temp
 // dial's readout). Reads BlueZ over D-Bus via a GDBusObjectManager with cached
-// properties -- no fork, no poll of an external tool. Collapses with no
+// properties; no fork, no poll of an external tool. Collapses with no
 // controller. Registered as `hw/bluetooth`.
 class Bluetooth final : public waybar::AModule {
  public:

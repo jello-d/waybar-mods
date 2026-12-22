@@ -5,7 +5,7 @@
 #
 #   ./setup.sh install     build + install waybar into ~/.local (INCREMENTAL:
 #                          a no-op when the installed waybar matches the current
-#                          overlays/patches/upstream pin -- safe to re-run every
+#                          overlays/patches/upstream pin; safe to re-run every
 #                          provision)
 #   ./setup.sh verify      build into a THROWAWAY prefix and discard it; proves
 #                          the overlays + patches still apply and compile

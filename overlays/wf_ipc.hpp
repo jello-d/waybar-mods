@@ -8,7 +8,7 @@
 // This exists so a second module speaking to wayfire does not carry a second
 // copy of the framing. NOTE: overlays/taskbar.cpp still has the older inline
 // copy of these same primitives (it predates this header) and should migrate
-// to it, as its own commit -- mixing that refactor into a feature would put two
+// to it, as its own commit: mixing that refactor into a feature would put two
 // unrelated changes behind one message. Until it does, taskbar.cpp is the one
 // place the duplication still lives; do not add a third.
 
