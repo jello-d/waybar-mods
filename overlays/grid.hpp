@@ -16,7 +16,7 @@ namespace waybar::modules::wayfire {
 
 // The virtual desktop GRID: wayfire's workspace grid drawn as cells, with the
 // one you are on filled. A position indicator, deliberately not a window
-// inventory -- wayfire/taskbar already lists the current workspace's windows,
+// inventory: wayfire/taskbar already lists the current workspace's windows,
 // and this answers the one question that has no other on-screen answer, "which
 // cell am I in".
 //
@@ -41,7 +41,7 @@ namespace waybar::modules::wayfire {
 // deliberately UNBOUND: set-workspace also accepts a view-id to carry a window
 // along, but this session runs follow-focus with change_view and a 10ms
 // focus_delay, so by the time the pointer has crossed the desktop to reach the
-// bar the "focused" view is plausibly something merely traversed -- and with
+// bar the "focused" view is plausibly something merely traversed, and with
 // raise_on_top false it would not even be the window on top. Carrying a window
 // stays a keybind (vswitch with_win_N), where the intent is unambiguous.
 class Grid final : public waybar::AModule {

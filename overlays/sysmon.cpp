@@ -5,7 +5,9 @@
 #include <string>
 #include <vector>
 
+#include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 
@@ -58,11 +60,15 @@ Graph::Graph(const std::string& id, const waybar::Bar& bar,
   // Scale the whole segment with the BAR height (48 = design). wb sets a taller
   // bar on the 3-monitor wall, so the graph + legend grow with it and need no
   // per-bar config. The base 48px bar is a strict no-op (ui == 1).
-  const double ui = bar_.config["height"].isInt()
-                        ? bar_.config["height"].asInt() / 48.0
-                        : 1.0;
+  ui_ = bar_.config["height"].isInt()
+            ? bar_.config["height"].asInt() / 48.0
+            : 1.0;
+  const double ui = ui_;
+  // The bevel is drawn as 1px rings on pixel centres, so its depth scales in
+  // WHOLE rings (2 at 32px, 3 at 48, 4 at 60) rather than going blurry.
+  rings_ = std::max(1, static_cast<int>(std::lround(3.0 * ui_)));
   // The graph WIDTH tracks the bar, ONE-SIDED: scaling UP it widens FASTER
-  // than the height ratio (1.35x at the tall bar's 1.25 ui -- amplify the
+  // than the height ratio (1.35x at the tall bar's 1.25 ui: amplify the
   // deviation, a tall bar means a big desk). Scaling DOWN (a compact low-res
   // bar) it goes ~15% NARROWER than the height ratio, so all EIGHT graphs fit
   // at once WITH room to keep the clock centred. A no-op at base (ui == 1).
@@ -90,16 +96,17 @@ Graph::Graph(const std::string& id, const waybar::Bar& bar,
   // painted onto it, so the widget never resizes with the value. The bar is a
   // fixed-height layer-shell window and ignores CSS margins here, so
   // the breathing room around the well is set here as GTK widget margins (which
-  // are honoured in allocation) -- the exposed margin shows the bar background.
+  // are honoured in allocation); the exposed margin shows the bar background.
   area_.set_size_request(graph_width_, -1);
   area_.set_hexpand(false);
   // The bar biases content downward a couple of px, so equal margins leave the
   // well sitting low; bias the bottom margin up to read centred (a hair high
   // by taste). The +3 is that compensation, not a second knob.
-  area_.set_margin_top(vmargin_);
-  area_.set_margin_bottom(vmargin_ + 3);
-  area_.set_margin_start(hmargin_);
-  area_.set_margin_end(hmargin_);
+  auto px = [this](double v) { return static_cast<int>(std::lround(v * ui_)); };
+  area_.set_margin_top(px(vmargin_));
+  area_.set_margin_bottom(px(vmargin_ + 3));
+  area_.set_margin_start(px(hmargin_));
+  area_.set_margin_end(px(hmargin_));
   area_.signal_draw().connect(sigc::mem_fun(*this, &Graph::on_draw));
 
   event_box_.add(area_);
@@ -284,8 +291,8 @@ double Graph::collect() {
 
 // Full-scale denominator used to map raw values into the well at draw time.
 // Percent metrics are fixed at 100; a configured max-scale pins the top; every
-// other (non-percent) metric auto-scales to the window -- the max of the
-// visible samples and the lifetime average, plus headroom -- so it re-fits as
+// other (non-percent) metric auto-scales to the window (the max of the
+// visible samples and the lifetime average, plus headroom), so it re-fits as
 // spikes scroll off (a monotonic ceiling would flatten the graph forever after
 // one burst).
 double Graph::scale_denom() {
@@ -354,7 +361,7 @@ bool Graph::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
   // size-invariant, `above_` (trend line + legend text) changes only on a new
   // sample. Both are matched to the target's device scale via create_similar so
   // they stay crisp on HiDPI. This keeps the per-frame path to two blits plus
-  // the scrolling trace -- the pricey text-outline stroking runs once per
+  // the scrolling trace; the pricey text-outline stroking runs once per
   // second, not once per frame.
   if (!below_ || cache_w_ != static_cast<int>(w) ||
       cache_h_ != static_cast<int>(h)) {
@@ -378,12 +385,12 @@ bool Graph::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
   cr->set_source(below_, 0, 0);
   cr->paint();
 
-  // 2) the scrolling trace -- the only geometry redrawn every frame
-  const double bevel = 4.0;
+  // 2) the scrolling trace: the only geometry redrawn every frame
+  const double bevel = rings_ + 1.0;
   const double ix0 = bevel + 1.0, iy0 = bevel + 1.0;
   const double iw = w - 2.0 * (bevel + 1.0);
   const double ih = h - 2.0 * (bevel + 1.0);
-  const double pad = 1.5;  // keep 0% and 100% off the very edge
+  const double pad = 1.5 * ui_;  // keep 0% and 100% off the very edge
   const int n = static_cast<int>(hist_.size());
   const double scale = scale_denom();
 
@@ -441,7 +448,7 @@ bool Graph::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
       else cr->line_to(X(i), Y(hist_[i]));
     }
     cr->set_source_rgba(r, g, b, 1.0);
-    cr->set_line_width(1.5);
+    cr->set_line_width(1.5 * ui_);
     cr->stroke();
     cr->restore();  // drop the plot-region clip before compositing the overlay
   }
@@ -465,10 +472,12 @@ void Graph::render_below(const Cairo::RefPtr<Cairo::Context>& cr, double w,
   cr->fill();
 
   cr->set_line_width(1.0);
-  for (int d = 0; d < 3; d++) {                 // three rings -> a deep bevel
+  for (int d = 0; d < rings_; d++) {            // rings_ deep (3 at base)
     const double o = 0.5 + d;
-    const double edge = 0.60 - 0.17 * d;        // outer darkest, fading inward
-    const double lite = 0.26 - 0.07 * d;
+    // outer darkest, fading inward over the same span whatever the depth
+    const double f = rings_ > 1 ? d * 2.0 / (rings_ - 1) : 0.0;
+    const double edge = 0.60 - 0.17 * f;
+    const double lite = 0.26 - 0.07 * f;
     cr->set_source_rgba(0.0, 0.0, 0.0, edge);   // top + left: shadow
     cr->move_to(o, h - o);
     cr->line_to(o, o);
@@ -486,14 +495,14 @@ void Graph::render_below(const Cairo::RefPtr<Cairo::Context>& cr, double w,
 // rendered into `above_` (transparent elsewhere) and blitted over the trace.
 void Graph::render_above(const Cairo::RefPtr<Cairo::Context>& cr, double w,
                          double h) {
-  const double bevel = 4.0;
+  const double bevel = rings_ + 1.0;
   const double ix0 = bevel + 1.0, iy0 = bevel + 1.0;
   const double iw = w - 2.0 * (bevel + 1.0);
   const double ih = h - 2.0 * (bevel + 1.0);
-  const double pad = 1.5;
+  const double pad = 1.5 * ui_;
   cr->set_antialias(Cairo::ANTIALIAS_DEFAULT);
 
-  // lifetime average: a row of round grey dots at the session mean -- always
+  // lifetime average: a row of round grey dots at the session mean, always
   // visible on the dark well, never competing with the metric's colour.
   if (show_avg_ && life_n_ > 0 && iw > 0 && ih > 0) {
     const double scale = scale_denom();
@@ -503,12 +512,12 @@ void Graph::render_above(const Cairo::RefPtr<Cairo::Context>& cr, double w,
     const double ay = (iy0 + ih - pad) - v * (ih - 2.0 * pad);
     // near-zero "on" length + round cap => a dot (dia = line width) per dash.
     cr->set_line_cap(Cairo::LINE_CAP_ROUND);
-    const std::vector<double> dash = {0.5, 5.5};
+    const std::vector<double> dash = {0.5 * ui_, 5.5 * ui_};
     cr->set_dash(dash, 0.0);
     cr->move_to(ix0, ay);
     cr->line_to(ix0 + iw, ay);
     cr->set_source_rgba(trend_gray_, trend_gray_, trend_gray_, 1.0);
-    cr->set_line_width(3.0);
+    cr->set_line_width(3.0 * ui_);
     cr->stroke();
     cr->unset_dash();
   }
@@ -519,10 +528,10 @@ void Graph::render_above(const Cairo::RefPtr<Cairo::Context>& cr, double w,
     cr->select_font_face("sans-serif", Cairo::FONT_SLANT_NORMAL,
                          Cairo::FONT_WEIGHT_BOLD);
     cr->set_font_size(font_px_);
-    cr->move_to(bevel + 0.5, h - 2.0);  // baseline just above the bottom edge
+    cr->move_to(bevel + 0.5, h - 2.0 * ui_);  // baseline over the bottom
     cr->text_path(label_text_);
     cr->set_line_join(Cairo::LINE_JOIN_ROUND);
-    cr->set_line_width(4.5);
+    cr->set_line_width(4.5 * ui_);
     cr->set_source_rgba(0.0, 0.0, 0.0, 0.9);
     cr->stroke_preserve();
     cr->set_source_rgba(1.0, 1.0, 1.0, 1.0);

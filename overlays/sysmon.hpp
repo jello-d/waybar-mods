@@ -20,7 +20,7 @@ namespace waybar::modules::sysmon {
 // backs every segment: the bar instances it per metric via the factory's
 // name#id split (sysmon/graph#cpu, sysmon/graph#net, ...), each instance
 // carrying its own config block (metric, label, scale) and CSS id. It reads
-// /proc on a GLib timer in-process -- no forks, no state files -- and draws
+// /proc on a GLib timer in-process (no forks, no state files) and draws
 // into one fixed-size DrawingArea: an inset "well" bevel, the current
 // rolling-window trace (bright, filled), a flat lifetime-average line (darker,
 // same hue, no fill), and the legend/value as text overlaid in the top-left
@@ -47,6 +47,8 @@ class Graph final : public waybar::AModule {
   bool fill_ = true;            // translucent fill under the "now" line
   bool show_label_ = true;      // overlay the legend/value text
   double font_px_ = 15.0;       // overlay text size in px
+  double ui_ = 1.0;             // bar height / 48: every px constant scales
+  int rings_ = 3;               // bevel rings, whole px so they stay crisp
   double trend_gray_ = 0.55;    // avg-line grey level (0..1); neutral by design
   int vmargin_ = 4;             // bar padding above the well (bottom gets +)
   int hmargin_ = 1;             // bar padding left/right of the well, px
@@ -86,7 +88,7 @@ class Graph final : public waybar::AModule {
   // graph is redrawn at fps_ on a second timer and slid left by the fraction of
   // the interval elapsed since the last sample, so motion is continuous, not
   // ticky. (A plain timer, not the frame clock: it would run at the
-  // full display refresh, whatever the throttle -- fps_ here really
+  // full display refresh, whatever the throttle; fps_ here really
   // is the wakeup rate.)
   Clock::time_point last_sample_ts_;
 

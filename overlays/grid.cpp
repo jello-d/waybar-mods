@@ -51,6 +51,8 @@ Grid::Grid(const std::string& id, const waybar::Bar& bar,
   ui_ = bar_.config["height"].isInt() ? bar_.config["height"].asInt() / 48.0
                                       : 1.0;
   gap_ *= ui_;
+  vmargin_ = static_cast<int>(std::lround(vmargin_ * ui_));
+  hmargin_ = static_cast<int>(std::lround(hmargin_ * ui_));
 
   socket_path_ = wfi::resolve_socket(config_);
   ipc_ = std::make_unique<wfi::Client>(socket_path_);

@@ -22,7 +22,7 @@ static constexpr double kPi = 3.14159265358979323846;
 
 // warm-green accent shared with the taskbar active title + clock hands
 static constexpr double kAccR = 0.878, kAccG = 0.957, kAccB = 0.659;
-// bold progress green -- the one vivid accent, high-contrast against the cool
+// bold progress green, the one vivid accent, high-contrast against the cool
 // grey title/artist/album text and the dark card
 static constexpr double kProgR = 0.44, kProgG = 0.92, kProgB = 0.42;
 
@@ -89,10 +89,14 @@ Card::Card(const std::string& id, const waybar::Bar& bar,
   event_box_.set_name(id.empty() ? "media-card" : "media-card-" + id);
   area_.nat_w = width_;                          // full width when there's room
   area_.min_w = std::min(min_width_, width_);    // shrink floor when squeezed
-  area_.set_margin_top(vmargin_);
-  area_.set_margin_bottom(vmargin_);
-  area_.set_margin_start(hmargin_);
-  area_.set_margin_end(hmargin_);
+  // Margins shrink with a short bar, as the card's geometry does (on_draw).
+  const double k = ui_scale_ < 1.0 ? ui_scale_ : 1.0;
+  const int vm = static_cast<int>(std::lround(vmargin_ * k));
+  const int hm = static_cast<int>(std::lround(hmargin_ * k));
+  area_.set_margin_top(vm);
+  area_.set_margin_bottom(vm);
+  area_.set_margin_start(hm);
+  area_.set_margin_end(hm);
   area_.add_events(Gdk::BUTTON_PRESS_MASK | Gdk::SCROLL_MASK |
                    Gdk::ENTER_NOTIFY_MASK | Gdk::LEAVE_NOTIFY_MASK);
   area_.signal_draw().connect(sigc::mem_fun(*this, &Card::on_draw));
@@ -147,7 +151,7 @@ bool Card::on_frame() {
 }
 
 // Sample the daemon's frame. Returns true when something DISCRETE changed (the
-// track, the state, the artwork, which controls are usable) -- the same notion
+// track, the state, the artwork, which controls are usable), the same notion
 // of "eventful" the package's `status --follow` uses. Position deliberately
 // does not count: it moves every tick, and the redraw throttle above owns it.
 bool Card::pollFrame() {
@@ -310,7 +314,7 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
   // when scaling UP (wall) the card reads too small at a straight bar-ratio, so
   // grow the text faster (2.4x the deviation from 1); when scaling DOWN (a
   // compact low-res bar) go LINEAR, so the text never collapses. ui_scale_ == 1
-  // => fscale == 1 either way -- a strict no-op, manifold untouched.
+  // => fscale == 1 either way: a strict no-op, manifold untouched.
   const double fscale =
       ui_scale_ < 1.0 ? ui_scale_ : 1.0 + (ui_scale_ - 1.0) * 2.4;
   auto scaled_font = [fscale](const char* base, double pt) {
@@ -318,6 +322,11 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
     d.set_size(static_cast<int>(pt * fscale * PANGO_SCALE + 0.5));
     return d;
   };
+
+  // Geometry (pads, radii, gaps, outlines) shrinks with a SHORT bar and stays
+  // put at and above the base, like the transport glyphs: a fixed 5px pad and
+  // 11px corner swallow a 32px card. 1.0 at 48, so the base is a strict no-op.
+  const double k = ui_scale_ < 1.0 ? ui_scale_ : 1.0;
 
   cr->set_antialias(Cairo::ANTIALIAS_DEFAULT);
 
@@ -332,7 +341,7 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
 
   // Card backdrop: a rounded translucent panel with a soft top-shadow bevel,
   // so it reads as one raised tile against the bar.
-  roundRect(0.75, 0.75, w - 1.5, h - 1.5, 11);
+  roundRect(0.75, 0.75, w - 1.5, h - 1.5, 11 * k);
   auto bg = Cairo::LinearGradient::create(0, 0, 0, h);
   bg->add_color_stop_rgba(0.0, 0.16, 0.15, 0.20, 0.66 * dim);
   bg->add_color_stop_rgba(1.0, 0.09, 0.08, 0.12, 0.66 * dim);
@@ -344,14 +353,14 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
   // The analyzer is drawn later, confined to the text/progress-bar column (so
   // it never runs under the art or the transport); see the text block below.
 
-  const double pad = 5;
+  const double pad = 5 * k;
   const double art = h - 2 * pad;
   const double ax = pad, ay = pad;
 
   // Cover art (rounded-clipped), else a placeholder tile.
   ensureArt();
   cr->save();
-  roundRect(ax, ay, art, art, 6);
+  roundRect(ax, ay, art, art, 6 * k);
   cr->clip();
   if (art_) {
     const double pw = art_->get_width(), ph = art_->get_height();
@@ -381,11 +390,11 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
   // Cast badge overlaid on the art's top-left when the source is a Chromecast.
   if (f_.casting() && !idle) {
     cr->save();
-    roundRect(ax + 3, ay + 3, art * 0.34, art * 0.30, 3);
+    roundRect(ax + 3 * k, ay + 3 * k, art * 0.34, art * 0.30, 3 * k);
     cr->set_source_rgba(0.05, 0.05, 0.07, 0.72);
     cr->fill();
     cr->set_source_rgba(kAccR, kAccG, kAccB, 0.95);
-    glyphCast(cr, ax + 6, ay + 5, art * 0.24);
+    glyphCast(cr, ax + 6 * k, ay + 5 * k, art * 0.24);
     cr->restore();
   }
 
@@ -398,14 +407,14 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
     tl->set_font_description(scaled_font("Sans Bold", 7));
     int tlw = 0, tlh = 0;
     tl->get_pixel_size(tlw, tlh);
-    const double bar_x = ax + art + 12;                // progress bar start
-    const double bar_bottom = (h - pad + 0.5) + 2.0;   // bar's lower edge
+    const double bar_x = ax + art + 12 * k;            // progress bar start
+    const double bar_bottom = (h - pad + 0.5) + 2.0 * k;  // its lower edge
     // +2.5 drops the glyphs past the font's descent space so they
     // truly hug the bar's bottom edge and free more art above.
-    cr->move_to(bar_x - 5 - tlw, bar_bottom - tlh + 2.5);
+    cr->move_to(bar_x - 5 * k - tlw, bar_bottom - tlh + 2.5 * k);
     pango_cairo_layout_path(cr->cobj(), tl->gobj());
     cr->set_line_join(Cairo::LINE_JOIN_ROUND);
-    cr->set_line_width(2.4);
+    cr->set_line_width(2.4 * k);
     cr->set_source_rgba(0, 0, 0, 0.9 * dim);
     cr->stroke_preserve();
     cr->set_source_rgba(0.941, 0.980, 0.831, dim);   // #f0fad4 (clock green)
@@ -414,10 +423,9 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
 
   // Transport cluster on the right: prev / play-pause / next. The glyph sizes
   // are fixed px, so on a COMPACT (short) bar they read too big next to the
-  // shrunken pill -- scale DOWN with the bar (one-sided: no-op at/above the
+  // shrunken pill, so scale DOWN with the bar (one-sided: no-op at/above the
   // base, so base and the wall are untouched).
-  const double tsc = ui_scale_ < 1.0 ? ui_scale_ : 1.0;
-  const double skip = 9 * tsc, play = 12 * tsc, gap = 12 * tsc;
+  const double skip = 9 * k, play = 12 * k, gap = 12 * k;
   const double cy = h / 2 - 1;
   const double next_cx = w - pad - skip - 2;
   const double play_cx = next_cx - (skip + gap + play);
@@ -452,11 +460,11 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
   // Text column: a Winamp-style title marquee (row 1) over the artist and album
   // (row 2), each in its own hue. The artist is greedy (its natural
   // width, capped) and static with an ellipsis; the album takes what's left and
-  // scrolls in sync with the title -- share ONE cycle (leading linger, slow
+  // scrolls in sync with the title: they share ONE cycle (leading linger, slow
   // scroll, the shorter waiting at its tail), so they reset together. A thin
   // progress hairline hugs the bottom; elapsed time lives over the art, so both
   // rows get the full width.
-  const double tx = ax + art + 12;
+  const double tx = ax + art + 12 * k;
   // Symmetric with the right margin (next glyph -> pill edge): the spectrum/
   // progress window ends the same distance left of the prev glyph as next sits
   // from the pill edge (pad + 2, minus the ~0.75 pill inset).
@@ -467,13 +475,13 @@ bool Card::on_draw(const Cairo::RefPtr<Cairo::Context>& cr) {
     // v is READING speed, used when there is enough overflow to read. tmin is
     // the floor on how long a travel may take: below it the motion is too
     // brief to register as motion at all (measured 2026-10-14 on an 11px
-    // album overflow -- 0.26s of travel, 1 of 170 sampled frames caught it
+    // album overflow: 0.26s of travel, 1 of 170 sampled frames caught it
     // mid-move, and the 1-frame rewind was the same size as the scroll). trew
     // is the eased rewind that replaces the old single-frame snap.
     const double v = 42.0, tend = 1.0, tmin = 2.0, trew = 0.35;
     const bool hasAlbum = !idle && !f_.album.empty();
 
-    // Analyzer confined to the progress-bar column [tx, tx+tw] -- never under
+    // Analyzer confined to the progress-bar column [tx, tx+tw], never under
     // the art or the transport. Drawn first, so the text sits over it.
     // Draw whenever we HAVE bands, whatever produced them; the card must
     // not care whether the daemon or the fallback capture supplied them.
@@ -679,7 +687,7 @@ bool Card::updateSpectrum() {
   // THE DAEMON'S BANDS ARE THE ONLY SOURCE. There is deliberately no local
   // capture fallback any more. While a cast is the source there is no local
   // PCM, so capturing this box's sink monitor would draw whatever happens to be
-  // playing HERE against a cast track -- and the daemon publishes an EMPTY band
+  // playing HERE against a cast track, and the daemon publishes an EMPTY band
   // array precisely to say it has no spectrum to give. Answering that by
   // substituting our own signal would override an honest answer with a wrong
   // one, and would flicker between two DSP implementations mid-track.
@@ -797,7 +805,7 @@ void Card::drawSpectrum(const Cairo::RefPtr<Cairo::Context>& cr, double bx0,
       const double cy = bot - cap * areaH;
       // the ramp colour at the cap's own height, EMPHASIZED: a brighter, full-
       // alpha version (multiply keeps the hue, never washes to white) so the
-      // peak reads as a bold marker -- bold yellow mid, bold red high.
+      // peak reads as a bold marker: bold yellow mid, bold red high.
       double cr_, cg_, cb_;
       spectrumRamp(cap, cr_, cg_, cb_);
       const double bo = 1.18;   // hue-preserving brighten
@@ -812,7 +820,7 @@ void Card::drawSpectrum(const Cairo::RefPtr<Cairo::Context>& cr, double bx0,
 
 // Input is mapped to a command and forwarded verbatim. The card does not model
 // what a command will DO, only whether the daemon says the live source can
-// take it -- matching what the glyphs are drawn to promise.
+// take it, matching what the glyphs are drawn to promise.
 bool Card::on_button(GdkEventButton* e) {
   if (e->type != GDK_BUTTON_PRESS || e->button != 1) return false;
   const int x = static_cast<int>(e->x);
