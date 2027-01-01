@@ -18,6 +18,9 @@
 #   ./setup.sh test        run the in-repo suite (test/run)
 #   ./setup.sh version     the packaged version + the upstream pin
 #   ./setup.sh deps        the system deps (share/deps), one per line
+#   ./setup.sh deps install [runtime|test|optional...]
+#                          install the missing ones (default runtime)
+#                          with sudo apt-get; `install` offers it
 #
 # POSIX sh, non-privileged: the whole path is a user build into a user prefix,
 # no sudo. The heavy work is delegated to libexec/build-waybar (the shared
@@ -86,6 +89,9 @@ _place_man() {   # cheap, idempotent; runs regardless of the build gate
 }
 
 do_install() {
+  # Deps first, before anything is placed: on a terminal the missing ones
+  # are installed (sudo asks); off one the command is named and this fails.
+  deps_ensure "$DEPS_LIST" "$0" || return 1
   _place_man
   _w=$(_want)
   if [ -x "$WAYBAR" ] && [ -r "$STAMP" ] \
@@ -133,7 +139,7 @@ do_check() {
   . "$_root/refs"
   echo "== $PKG (waybar from source) =="
   # FIRST: the build deps matter most before there is a waybar to audit
-  deps_report "$DEPS_LIST" '  ' || RC=1
+  deps_report "$DEPS_LIST" '  ' "$0" || RC=1
   if [ -x "$WAYBAR" ]; then
     ok "waybar installed ($WAYBAR)"
   else
@@ -165,6 +171,21 @@ do_check() {
 }
 
 _U="usage: setup.sh [install|verify|check|uninstall|test|version|deps]"
+# _deps_verb deps [install [scope...]]: the list, or installing from it
+# (deps_install: what is missing, that root is needed, then sudo apt-get).
+# Any other argument is refused with 1: 2 would read as "not adopted".
+_deps_verb() {
+  [ "$#" -gt 1 ] || { deps_lines < "$DEPS_LIST"; return; }
+  [ "$2" = install ] || {
+    echo "setup.sh: deps takes only 'install' ('$2'): one list" >&2; exit 1; }
+  shift 2
+  for _ds; do
+    case $_ds in runtime|test|optional) ;;
+      *) echo "setup.sh: deps install: no scope '$_ds'" >&2; exit 1 ;; esac
+  done
+  deps_install "$DEPS_LIST" "$@"
+}
+
 case "${1:-install}" in
   install)   do_install ;;
   verify)    do_verify ;;
@@ -172,10 +193,7 @@ case "${1:-install}" in
   check)     do_check; exit "$RC" ;;
   test)      exec sh "$_root/test/run" ;;
   version)   . "$_root/refs"; echo "$PKG $VERSION (Waybar $WAYBAR_REF)" ;;
-  deps)      [ "$#" -le 1 ] || {
-               echo "setup.sh: deps takes no option ('$2'): one list" >&2
-               exit 1; }
-             deps_lines < "$DEPS_LIST" ;;
+  deps)      _deps_verb "$@" ;;
   -h|--help|help) echo "$_U" ;;
   *) echo "setup.sh: unknown command '${1:-}'" >&2; echo "$_U" >&2; exit 2 ;;
 esac

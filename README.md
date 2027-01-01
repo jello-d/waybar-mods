@@ -65,6 +65,7 @@ Behaviour patches (in `patches/`):
 ./setup.sh uninstall   # remove the installed binary + stamp
 ./setup.sh version     # package version + upstream pin
 ./setup.sh deps        # the build + test deps (share/deps), one per line
+./setup.sh deps install # install the missing ones (sudo apt-get)
 ```
 
 `install` is incremental: a no-op unless an overlay, a patch, or the upstream
