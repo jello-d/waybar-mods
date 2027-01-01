@@ -89,8 +89,16 @@ do_install() {
 
 do_verify() {
   . "$_root/refs"
-  _tmp=$(mktemp -d)
-  trap 'rm -rf "$_tmp"' EXIT INT TERM
+  _tmp=$(mktemp -d "${TMPDIR:-/tmp}/waybar-verify.XXXXXX")
+  # CHECKED, THEN BAKED IN AS A LITERAL: `trap 'rm -rf "$_tmp"'` removed
+  # whatever _tmp held when the trap fired, on an exit path.
+  case $_tmp in /?*/waybar-verify.??????) ;;
+    *) echo "$PKG: verify: refusing scratch dir [$_tmp]" >&2; exit 1 ;; esac
+  _C="'$_tmp'"
+  # shellcheck disable=SC2064  # expanding NOW is the point
+  trap "rm -rf -- $_C" EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
   echo "$PKG: verify build into $_tmp (throwaway) ..."
   _build "$_tmp"
   [ -x "$_tmp/bin/waybar" ] || {
