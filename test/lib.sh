@@ -16,3 +16,18 @@ harness_init() {   # <name>
 pass() { printf 'ok   %s%s\n' "$TEST_NAME" "${1:+ ($1)}"; }
 fail() { printf 'FAIL %s: %s\n' "$TEST_NAME" "$1" >&2; exit 1; }
 skip() { printf 'skip %s (%s)\n' "$TEST_NAME" "$1"; exit 0; }
+
+# dep_have <kind> <arg> [pass-message]: returns 0 when share/deps' dep is
+# present. Otherwise ENDS the test naming what to install FROM THE LIST
+# (never a second copy of the names): a skip, or with a pass-message, a pass
+# that says which parts ran. A dep the list does not declare is a test bug.
+dep_have() {
+  . "$HERE/lib/deps_lib"
+  deps_probe "$1" "$2" && return 0
+  _dh_p=$(deps_lines < "${WBM_DEPS_LIST:-$HERE/share/deps}" \
+    | awk -v k="$1" -v a="$2" '$2 == k && $3 == a { print $4; exit }')
+  [ -n "$_dh_p" ] || fail "dep_have $1 $2: share/deps does not declare it"
+  _dh_w=$(deps_want "$1" "$2" "$_dh_p")
+  [ -z "${3:-}" ] || { pass "$3; needs $_dh_w"; exit 0; }
+  skip "needs $_dh_w"
+}

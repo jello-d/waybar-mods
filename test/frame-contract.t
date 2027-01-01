@@ -13,7 +13,7 @@
 . "$(dirname "$0")/lib.sh"
 harness_init frame-contract
 
-command -v c++ >/dev/null 2>&1 || skip "no c++ compiler"
+dep_have cmd c++
 
 cat > "$T/t.cpp" <<'EOF'
 #include "np_frame.hpp"
@@ -130,8 +130,7 @@ done
 [ -n "$NP" ] || exit 0
 [ -n "$NPMOD" ] || fail "now-playing at $NP has no frame module (tried
   {lib,libexec}/{npframe_lib,npframe}.py); layout cannot be cross-checked"
-command -v python3 >/dev/null 2>&1 || pass "offsets only; python3 absent"
-command -v python3 >/dev/null 2>&1 || exit 0
+dep_have cmd python3 "offsets only"
 
 XDG_RUNTIME_DIR=$T python3 - "$NP/$NPDIR" "$NPMOD" <<'EOF' \
   || fail "writer failed"

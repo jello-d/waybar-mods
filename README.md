@@ -64,12 +64,17 @@ Behaviour patches (in `patches/`):
 ./setup.sh check       # installed + self-contained + in sync? [OK]/[FAIL]
 ./setup.sh uninstall   # remove the installed binary + stamp
 ./setup.sh version     # package version + upstream pin
+./setup.sh deps        # the build + test deps (share/deps), one per line
 ```
 
 `install` is incremental: a no-op unless an overlay, a patch, or the upstream
 pin changed, so it is safe to run on every provision. The build is entirely
 unprivileged (a user build into a user prefix); the installed binary carries a
-relative `$ORIGIN/../lib` rpath, so the prefix is self-contained.
+relative `$ORIGIN/../lib` rpath, so the prefix is self-contained. The
+toolchain and every library the build uses are `share/deps`, the only list:
+`check` probes it (first, so a box with no waybar yet is told what to
+install) and a provisioner installs from it (grammar: shared-notes
+`_install-placement.md`, "setup.sh deps").
 
 `overlays/` and `patches/` are Waybar/GTK C++ (gtkmm, cairomm, jsoncpp,
 spdlog); follow upstream Waybar's style there, not any consumer's shell

@@ -1,0 +1,58 @@
+# share/deps - waybar-mods's system deps, its ONLY list. `sh setup.sh deps`
+# prints it, `sh setup.sh check` probes it, and the tests read it (harness
+# `dep_have`), never a copy of the names. Grammar and rules: shared-notes
+# _install-placement.md, "setup.sh deps".
+#
+#   <scope> <kind> <arg> <pkg>      pkg `-`: no apt package provides it
+#
+# `install` BUILDS, so the build deps are runtime ones. A library is probed
+# by a header it ships (arch-independent, unlike its .pc or .so). Every
+# `auto` feature the build finds is declared, so each box builds the same
+# waybar: an absent one builds quietly without the module, and a bar that
+# names it fails at start.
+
+# --- runtime: the toolchain ------------------------------------------------
+runtime cmd git     git
+runtime cmd meson   meson
+runtime cmd ninja   ninja-build
+runtime cmd c++     g++
+runtime cmd pkg-config pkgconf
+runtime cmd wayland-scanner libwayland-bin
+runtime cmd gdbus-codegen   libglib2.0-dev-bin
+runtime cmd glib-compile-resources libglib2.0-dev-bin
+# check reads the built binary's rpath
+runtime cmd readelf binutils
+
+# --- runtime: the libraries Waybar requires -----------------------------------
+runtime file /usr/include/gtkmm-3.0/gtkmm.h libgtkmm-3.0-dev
+runtime file /usr/include/glib-2.0/gio/gunixfdlist.h libglib2.0-dev
+runtime file /usr/include/sigc++-2.0/sigc++/bind.h libsigc++-2.0-dev
+runtime file /usr/include/jsoncpp/json/json.h libjsoncpp-dev
+runtime file /usr/include/fmt/os.h libfmt-dev
+runtime file /usr/include/spdlog/fwd.h libspdlog-dev
+runtime file /usr/include/wayland-client.h libwayland-dev
+runtime file /usr/share/pkgconfig/wayland-protocols.pc wayland-protocols
+runtime file /usr/include/xkbcommon/xkbregistry.h libxkbregistry-dev
+# (its .gir: the header path runs past 80 columns; the same package)
+runtime file /usr/share/gir-1.0/GtkLayerShell-0.1.gir libgtk-layer-shell-dev
+
+# --- runtime: the auto features the build enables ----------------------------
+# the tray's menus (our tray patches build on it)
+runtime file /usr/share/gir-1.0/DbusmenuGtk3-0.4.gir libdbusmenu-gtk3-dev
+runtime file /usr/include/pulse/def.h libpulse-dev
+runtime file /usr/include/pipewire-0.3/pipewire/log.h libpipewire-0.3-dev
+# network. libnl-3-dev ships genl's headers too; libnl-genl-3-dev holds only
+# the multiarch .so and .pc, so its copyright file stands in (kept even on a
+# minimized image, which drops the rest of /usr/share/doc)
+runtime file /usr/include/libnl3/netlink/msg.h libnl-3-dev
+runtime file /usr/share/doc/libnl-genl-3-dev/copyright libnl-genl-3-dev
+runtime file /usr/include/libinput.h libinput-dev
+runtime file /usr/include/libevdev-1.0/libevdev/libevdev.h libevdev-dev
+runtime file /usr/include/libudev.h libudev-dev
+runtime file /usr/include/mpd/tag.h libmpdclient-dev
+
+# --- test ------------------------------------------------------------------
+# frame-contract.t compiles the frame header against its offsets, and
+# roundtrips a frame through now-playing's python writer
+test cmd c++     g++
+test cmd python3 python3

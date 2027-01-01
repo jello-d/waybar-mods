@@ -17,6 +17,7 @@
 #   ./setup.sh uninstall   remove the installed waybar + the build stamp
 #   ./setup.sh test        run the in-repo suite (test/run)
 #   ./setup.sh version     the packaged version + the upstream pin
+#   ./setup.sh deps        the system deps (share/deps), one per line
 #
 # POSIX sh, non-privileged: the whole path is a user build into a user prefix,
 # no sudo. The heavy work is delegated to libexec/build-waybar (the shared
@@ -40,6 +41,14 @@ CACHE=${WBM_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/waybar-mods}
 STAMP=$CACHE/stamp
 WAYBAR=$PREFIX/bin/waybar
 RC=0
+
+# --- deps: share/deps, probed through lib/deps_lib ------------------------
+# lib/deps_lib is the shared-notes canonical, vendored; the list is the only
+# copy of the names. deps_report renders it: a missing runtime dep FAILs,
+# a missing test dep WARNs, optional deps are counted, never probed.
+. "$_root/lib/deps_lib"
+# WBM_DEPS_LIST is a TEST seam (test/deps.t feeds a list it can fail).
+DEPS_LIST=${WBM_DEPS_LIST:-$_root/share/deps}
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
   _G=$(printf '\033[32m'); _R=$(printf '\033[31m')
@@ -123,6 +132,8 @@ do_uninstall() {
 do_check() {
   . "$_root/refs"
   echo "== $PKG (waybar from source) =="
+  # FIRST: the build deps matter most before there is a waybar to audit
+  deps_report "$DEPS_LIST" '  ' || RC=1
   if [ -x "$WAYBAR" ]; then
     ok "waybar installed ($WAYBAR)"
   else
@@ -153,7 +164,7 @@ do_check() {
     || bad "man page missing or still a symlink (run setup.sh install)"
 }
 
-_U="usage: setup.sh [install|verify|check|uninstall|test|version]"
+_U="usage: setup.sh [install|verify|check|uninstall|test|version|deps]"
 case "${1:-install}" in
   install)   do_install ;;
   verify)    do_verify ;;
@@ -161,6 +172,10 @@ case "${1:-install}" in
   check)     do_check; exit "$RC" ;;
   test)      exec sh "$_root/test/run" ;;
   version)   . "$_root/refs"; echo "$PKG $VERSION (Waybar $WAYBAR_REF)" ;;
+  deps)      [ "$#" -le 1 ] || {
+               echo "setup.sh: deps takes no option ('$2'): one list" >&2
+               exit 1; }
+             deps_lines < "$DEPS_LIST" ;;
   -h|--help|help) echo "$_U" ;;
   *) echo "setup.sh: unknown command '${1:-}'" >&2; echo "$_U" >&2; exit 2 ;;
 esac

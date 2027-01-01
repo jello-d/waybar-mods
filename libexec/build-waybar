@@ -11,9 +11,9 @@
 # entry, wherever the prefix lives. This is a property of a self-contained
 # build, not of any one consumer, so it is baked HERE.
 #
-# Needs: git, meson, ninja, and Waybar's build libs (gtkmm, cairo, jsoncpp,
-# spdlog, ...). The consumer declares those; this fails loud via meson if a lib
-# is missing.
+# Needs: the toolchain and Waybar's build libs, all declared in share/deps
+# (`setup.sh deps`; a provisioner installs them). This fails loud via meson
+# if a lib is missing.
 set -eu
 
 _prefix=${1:?usage: build-waybar <prefix>}
