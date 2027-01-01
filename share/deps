@@ -27,7 +27,9 @@ runtime cmd readelf binutils
 runtime file /usr/include/gtkmm-3.0/gtkmm.h libgtkmm-3.0-dev
 runtime file /usr/include/glib-2.0/gio/gunixfdlist.h libglib2.0-dev
 runtime file /usr/include/sigc++-2.0/sigc++/bind.h libsigc++-2.0-dev
-runtime file /usr/include/jsoncpp/json/json.h libjsoncpp-dev
+# jsoncpp by its pkg-config name: the header sits in jsoncpp/json/ on
+# Debian and in json/ on Fedora and Arch
+runtime pc jsoncpp libjsoncpp-dev
 runtime file /usr/include/fmt/os.h libfmt-dev
 runtime file /usr/include/spdlog/fwd.h libspdlog-dev
 runtime file /usr/include/wayland-client.h libwayland-dev
@@ -42,10 +44,9 @@ runtime file /usr/share/gir-1.0/DbusmenuGtk3-0.4.gir libdbusmenu-gtk3-dev
 runtime file /usr/include/pulse/def.h libpulse-dev
 runtime file /usr/include/pipewire-0.3/pipewire/log.h libpipewire-0.3-dev
 # network. libnl-3-dev ships genl's headers too; libnl-genl-3-dev holds only
-# the multiarch .so and .pc, so its copyright file stands in (kept even on a
-# minimized image, which drops the rest of /usr/share/doc)
+# the multiarch .so and .pc, so the .pc is its probe
 runtime file /usr/include/libnl3/netlink/msg.h libnl-3-dev
-runtime file /usr/share/doc/libnl-genl-3-dev/copyright libnl-genl-3-dev
+runtime pc libnl-genl-3.0 libnl-genl-3-dev
 runtime file /usr/include/libinput.h libinput-dev
 runtime file /usr/include/libevdev-1.0/libevdev/libevdev.h libevdev-dev
 runtime file /usr/include/libudev.h libudev-dev
